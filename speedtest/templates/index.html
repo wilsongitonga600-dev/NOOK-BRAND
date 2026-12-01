@@ -1,0 +1,677 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101210">
+<title>NOOK SPEEDTEST</title>
+
+<style>
+:root {
+  --bg: #101210;
+  --panel: #191b18;
+  --gold: #d9ad56;
+  --text: #eee9dc;
+  --muted: #888d85;
+  --line: #30332e;
+  --red: #ff706a;
+  --green: #12d6a0;
+  --blue: #55b9f5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 22px 16px;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(#ffffff06 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff06 1px, transparent 1px);
+  background-size: 44px 44px;
+  font-family: Arial, sans-serif;
+}
+header, main, footer { max-width: 1050px; margin-inline: auto; }
+header { padding: 12px 0 22px; border-bottom: 1px solid var(--line); }
+.brand-logo { display:block; width:min(100%, 390px); height:auto; overflow:visible; }
+.brand-logo .needle-group { transform-box:view-box; transform-origin:330px 65px; }
+.brand-logo.revving .needle-group { animation:nook-engine-rev 1.05s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes nook-engine-rev {
+  0% { transform:rotate(0deg); }
+  24% { transform:rotate(45deg); }
+  44% { transform:rotate(12deg); }
+  66% { transform:rotate(36deg); }
+  82% { transform:rotate(24deg); }
+  100% { transform:rotate(0deg); }
+}
+@media (max-width:480px) { .brand-logo { width:min(100%, 300px); } }
+@media (prefers-reduced-motion:reduce) { .brand-logo.revving .needle-group { animation-duration:.01ms; } }
+.subtitle, .section-label, footer, #status {
+  font-family: monospace;
+  letter-spacing: 1px;
+}
+.subtitle { color: var(--muted); margin-top: 10px; }
+main { margin-top: 38px; }
+.section-label { font-size: 12px; color: var(--muted); margin-bottom: 24px; }
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.gauge-card {
+  background: #151714e8;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 8px 22px;
+  text-align: center;
+  min-width: 0;
+}
+.gauge { display: block; width: 100%; max-width: 290px; margin: auto; }
+.track, .arc {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.track { stroke: #292d28; }
+.arc {
+  stroke-dasharray: 226.2;
+  stroke-dashoffset: 226.2;
+  transition: stroke-dashoffset .2s ease;
+}
+.needle {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.needle-group {
+  transform-origin: 100px 100px;
+  transform: rotate(-135deg);
+  transition: transform .2s ease;
+}
+.metric-name { font-size: 13px; font-weight: bold; letter-spacing: 2px; }
+.metric-description { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.metric-value { font-size: clamp(20px, 4vw, 32px); font-weight: bold; margin-top: 14px; overflow-wrap: anywhere; }
+.metric-unit { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.controls { display: flex; justify-content: center; margin-top: 30px; }
+button {
+  background: var(--gold);
+  color: #17140d;
+  border: 1px solid var(--gold);
+  border-radius: 5px;
+  padding: 15px 32px;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: wait; }
+#status {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 25px;
+}
+.detail {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+}
+.detail span { display: block; color: var(--muted); font: 11px monospace; margin-bottom: 8px; }
+.detail strong { font-size: 13px; }
+footer {
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+@media (max-width: 600px) {
+  body { padding: 16px 12px; }
+  .brand { font-size: 21px; }
+  main { margin-top: 28px; }
+  .gauges { gap: 7px; }
+  .gauge-card { padding: 10px 3px 16px; border-radius: 10px; }
+  .metric-name { font-size: 10px; letter-spacing: 1px; }
+  .metric-description { font-size: 10px; min-height: 25px; }
+  .metric-value { font-size: 19px; }
+  .metric-unit { font-size: 10px; }
+  .details { gap: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+
+.history-section { margin-top: 46px; }
+.history-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+.history-heading .section-label { margin:0; }
+.history-heading button { padding:10px 14px; font-size:11px; letter-spacing:1px; }
+.stats-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.stat-card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+.stat-label { color:var(--muted); font:11px monospace; letter-spacing:1px; }
+.stat-value { font-size:clamp(20px,3vw,28px); font-weight:bold; margin-top:10px; overflow-wrap:anywhere; }
+.stat-unit { color:var(--muted); font-size:11px; margin-top:4px; }
+.chart-panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:12px; }
+.chart-title { font:12px monospace; color:var(--muted); letter-spacing:1px; margin-bottom:14px; }
+#historyChart { display:block; width:100%; height:210px; overflow:visible; }
+.chart-legend { display:flex; flex-wrap:wrap; gap:14px; font:11px monospace; color:var(--muted); margin-top:10px; }
+.legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+.history-list { display:grid; gap:9px; margin-top:12px; }
+.history-row { display:grid; grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)); gap:10px; align-items:center; background:#151714e8; border:1px solid var(--line); border-radius:8px; padding:13px; }
+.history-date { font:12px monospace; color:var(--text); }
+.history-metric { font-size:13px; font-weight:bold; }
+.history-metric small { display:block; font:10px monospace; color:var(--muted); margin-bottom:5px; }
+.history-empty { color:var(--muted); text-align:center; border:1px dashed var(--line); padding:24px 12px; border-radius:8px; font:12px monospace; line-height:1.8; }
+.history-note { color:var(--muted); font:11px monospace; line-height:1.7; margin-top:12px; }
+@media (max-width:700px) { .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .history-row { grid-template-columns:repeat(3,minmax(0,1fr)); } .history-date { grid-column:1/-1; padding-bottom:7px; border-bottom:1px solid var(--line); } .history-metric { font-size:12px; } }
+
+</style>
+</head>
+
+<body>
+<header>
+  <svg class="brand-logo" id="nookSpeedLogo"
+       viewBox="0 0 430 118"
+       xmlns="http://www.w3.org/2000/svg"
+       role="img" aria-label="NOOK Speed Test">
+    <defs>
+      <linearGradient id="nookLogoGold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6cf72"/>
+        <stop offset="1" stop-color="#d99518"/>
+      </linearGradient>
+      <linearGradient id="nookLogoMeter" x1="0" y1="0" x2="1" y2="0">
+        <stop stop-color="#159ce8"/>
+        <stop offset=".55" stop-color="#12c9d7"/>
+        <stop offset="1" stop-color="#12d6a0"/>
+      </linearGradient>
+    </defs>
+
+    <g fill="url(#nookLogoGold)">
+      <path d="M8 12H23L54 43V12H69V65H55L23 33V65H8Z"/>
+      <path fill-rule="evenodd" d="M91 12H128Q139 12 139 23V54Q139 65 128 65H91Q80 65 80 54V23Q80 12 91 12ZM96 25Q95 25 95 29V48Q95 52 99 52H120Q124 52 124 48V29Q124 25 120 25Z"/>
+      <path fill-rule="evenodd" d="M161 12H198Q209 12 209 23V54Q209 65 198 65H161Q150 65 150 54V23Q150 12 161 12ZM166 25Q165 25 165 29V48Q165 52 169 52H190Q194 52 194 48V29Q194 25 190 25Z"/>
+      <path d="M220 12H235V33L259 12H279L252 36L280 65H260L240 44L235 48V65H220Z"/>
+    </g>
+
+    <path d="M291 65A39 39 0 0 1 369 65"
+          fill="none" stroke="url(#nookLogoMeter)"
+          stroke-width="7" stroke-linecap="round"/>
+
+    <g fill="url(#nookLogoMeter)">
+      <path d="M300 48l-5-2 4-8 6 3z"/>
+      <path d="M360 48l5-2-4-8-6 3z"/>
+      <path d="M313 34l-3-6 8-4 3 6z"/>
+      <path d="M347 34l3-6-8-4-3 6z"/>
+      <path d="M326 29v-7h8v7z"/>
+    </g>
+
+    <g class="needle-group">
+      <path d="M327 65L330 33L333 65Z"
+            fill="#000" opacity=".2"
+            transform="translate(1.5 1.5)"/>
+      <path d="M327 65L330 33L333 65Z" fill="url(#nookLogoGold)"/>
+      <circle cx="330" cy="65" r="5.4" fill="url(#nookLogoGold)"/>
+    </g>
+
+    <text x="9" y="91"
+          fill="#eee9dc"
+          font-family="Arial,Helvetica,sans-serif"
+          font-size="12.5"
+          font-weight="500"
+          letter-spacing="8.2">SPEED TEST</text>
+  </svg>
+  <div class="subtitle">Bandwidth, measured plainly.</div>
+</header>
+
+<main>
+  <div class="section-label">CONNECTION / LIVE METRICS</div>
+
+  <section class="gauges">
+    <article class="gauge-card">
+      <svg class="gauge" viewBox="0 0 200 135" aria-label="HTTP latency gauge">
+        <path class="track" d="M 29 100 A 71 71 0 1 1 171 100"/>
+        <path class="arc" id="pingArc" stroke="#ff706a" d="M 29 100 A 71 71 0 1 1 171 100"/>
+        <g class="needle-group" id="pingNeedle">
+          <line class="needle" x1="100" y1="100" x2="100" y2="42"/>
+          <circle cx="100" cy="100" r="5" fill="#ff706a"/>
+        </g>
+        <text x="100" y="127" text-anchor="middle" fill="#ff706a">◎</text>
+      </svg>
+      <div class="metric-name">HTTP LATENCY</div>
+      <div class="metric-description">HTTP response time</div>
+      <div class="metric-value" id="ping">—</div>
+      <div class="metric-unit">ms</div>
+    </article>
+
+    <article class="gauge-card">
+      <svg class="gauge" viewBox="0 0 200 135" aria-label="Download gauge">
+        <path class="track" d="M 29 100 A 71 71 0 1 1 171 100"/>
+        <path class="arc" id="downloadArc" stroke="#12d6a0" d="M 29 100 A 71 71 0 1 1 171 100"/>
+        <g class="needle-group" id="downloadNeedle">
+          <line class="needle" x1="100" y1="100" x2="100" y2="42"/>
+          <circle cx="100" cy="100" r="5" fill="#12d6a0"/>
+        </g>
+        <text x="100" y="127" text-anchor="middle" fill="#12d6a0">↓</text>
+      </svg>
+      <div class="metric-name">DOWNLOAD</div>
+      <div class="metric-description">Receiving data</div>
+      <div class="metric-value" id="download">—</div>
+      <div class="metric-unit">Mbps</div>
+    </article>
+
+    <article class="gauge-card">
+      <svg class="gauge" viewBox="0 0 200 135" aria-label="Upload gauge">
+        <path class="track" d="M 29 100 A 71 71 0 1 1 171 100"/>
+        <path class="arc" id="uploadArc" stroke="#55b9f5" d="M 29 100 A 71 71 0 1 1 171 100"/>
+        <g class="needle-group" id="uploadNeedle">
+          <line class="needle" x1="100" y1="100" x2="100" y2="42"/>
+          <circle cx="100" cy="100" r="5" fill="#55b9f5"/>
+        </g>
+        <text x="100" y="127" text-anchor="middle" fill="#55b9f5">↑</text>
+      </svg>
+      <div class="metric-name">UPLOAD</div>
+      <div class="metric-description">Sending data</div>
+      <div class="metric-value" id="upload">—</div>
+      <div class="metric-unit">Mbps</div>
+    </article>
+  </section>
+
+  <div class="controls">
+    <button id="startBtn" onclick="startTest()">START TEST</button>
+  </div>
+
+  <p id="status" role="status" aria-live="polite">READY / AWAITING TEST</p>
+
+  <section class="details">
+    <div class="detail">
+      <span>CONNECTION</span>
+      <strong id="connection">Checking browser…</strong>
+    </div>
+    <div class="detail">
+      <span>TEST SERVER</span>
+      <strong>Cloudflare · Global network</strong>
+    </div>
+  </section>
+
+<section class="history-section" aria-labelledby="historyTitle">
+  <div class="history-heading">
+    <div class="section-label" id="historyTitle">HISTORY / CONNECTION STATISTICS</div>
+    <button type="button" id="refreshHistoryBtn" onclick="loadHistory()">REFRESH HISTORY</button>
+  </div>
+
+  <div class="stats-grid" aria-live="polite">
+    <article class="stat-card"><div class="stat-label">SAVED SESSIONS</div><div class="stat-value" id="statSessions">—</div><div class="stat-unit">completed tests</div></article>
+    <article class="stat-card"><div class="stat-label">AVG. LATENCY</div><div class="stat-value" id="statPing">—</div><div class="stat-unit">ms · lower is better</div></article>
+    <article class="stat-card"><div class="stat-label">AVG. DOWNLOAD</div><div class="stat-value" id="statDownload">—</div><div class="stat-unit">Mbps</div></article>
+    <article class="stat-card"><div class="stat-label">AVG. UPLOAD</div><div class="stat-value" id="statUpload">—</div><div class="stat-unit">Mbps</div></article>
+  </div>
+
+  <div class="chart-panel">
+    <div class="chart-title">RECENT PERFORMANCE · LAST 10 SESSIONS</div>
+    <svg id="historyChart" viewBox="0 0 640 210" role="img" aria-label="Chart showing download and upload speeds over recent sessions"></svg>
+    <div class="chart-legend"><span><i class="legend-dot" style="background:var(--green)"></i>Download Mbps</span><span><i class="legend-dot" style="background:var(--blue)"></i>Upload Mbps</span></div>
+  </div>
+
+  <div class="history-list" id="historyList" aria-live="polite">
+    <div class="history-empty">LOADING SAVED TEST HISTORY…</div>
+  </div>
+  <p class="history-note">Stats are calculated from saved test sessions. Each session represents the average of its three runs. Latency is measured as HTTP response time, not ICMP ping.</p>
+</section>
+
+</main>
+
+<footer>
+  NOOK NETWORK TOOLS · PYTHON + FLASK<br>
+  SPEED RESULTS ARE ESTIMATES AND MAY VARY BY SERVER AND ROUTE.
+</footer>
+
+<script>
+const BASE = "https://speed.cloudflare.com";
+const ARC_LENGTH = 226.2;
+const TOTAL_RUNS = 3;
+let running = false;
+
+function setGauge(name, fraction) {
+  const v = Math.max(0, Math.min(1, fraction));
+  document.getElementById(name + "Arc").style.strokeDashoffset =
+    ARC_LENGTH * (1 - v);
+  document.getElementById(name + "Needle").style.transform =
+    `rotate(${-135 + v * 270}deg)`;
+}
+
+function showStatus(message) {
+  document.getElementById("status").textContent = message;
+}
+
+function setValue(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+function formatSpeed(value) {
+  return value < 100 ? value.toFixed(2) : value.toFixed(1);
+}
+
+function connectionInfo() {
+  const c = navigator.connection || navigator.mozConnection ||
+            navigator.webkitConnection;
+  if (!c) return "Not exposed by browser";
+  return [c.effectiveType || "Network", c.downlink ? c.downlink + " Mbps" : ""]
+    .filter(Boolean).join(" · ");
+}
+
+// Keep the timeout active while receiving the complete response body.
+async function timedFetch(url, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  const start = performance.now();
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+
+    const data = await response.arrayBuffer();
+    return { data, elapsed: performance.now() - start };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function measurePing() {
+  // Warm up the Cloudflare connection first. This helps reduce the impact
+  // of the first request establishing a new connection, though it cannot
+  // remove all mobile-network or server-routing variability.
+  await timedFetch(`${BASE}/__down?bytes=0&warmup=${Date.now()}`);
+
+  // Use seven sequential samples and the median so one unusually slow
+  // response has less influence on the reported HTTP latency.
+  const samples = [];
+  for (let i = 0; i < 7; i++) {
+    const result = await timedFetch(
+      `${BASE}/__down?bytes=0&sample=${Date.now()}-${i}`
+    );
+    samples.push(result.elapsed);
+  }
+
+  samples.sort((a, b) => a - b);
+  return samples[Math.floor(samples.length / 2)];
+}
+
+async function measureDownload() {
+  const bytes = 8_000_000;
+  const result = await timedFetch(
+    `${BASE}/__down?bytes=${bytes}&cacheBust=${Date.now()}`
+  );
+  const received = result.data.byteLength;
+  const seconds = result.elapsed / 1000;
+  if (!received || seconds <= 0) throw new Error("No download data");
+  return received * 8 / seconds / 1e6;
+}
+
+async function measureUpload() {
+  const bytes = 2_000_000;
+  const data = new Uint8Array(bytes);
+  // crypto.getRandomValues accepts at most 65,536 bytes per call.
+  for (let i = 0; i < bytes; i += 65536) {
+    crypto.getRandomValues(data.subarray(i, Math.min(i + 65536, bytes)));
+  }
+
+  const result = await timedFetch(
+    `${BASE}/__up?cacheBust=${Date.now()}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: data
+    }
+  );
+  const seconds = result.elapsed / 1000;
+  if (seconds <= 0) throw new Error("Upload timing failed");
+  return bytes * 8 / seconds / 1e6;
+}
+
+function average(values) {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function makeSessionId() {
+  return crypto.randomUUID
+    ? crypto.randomUUID()
+    : "session-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+}
+
+function displayResults(results) {
+  const ping = average(results.map(r => r.ping_ms));
+  const download = average(results.map(r => r.download_mbps));
+  const upload = average(results.map(r => r.upload_mbps));
+
+  setValue("ping", ping.toFixed(0));
+  setValue("download", formatSpeed(download));
+  setValue("upload", formatSpeed(upload));
+  setGauge("ping", 1 - Math.min(ping, 300) / 300);
+  setGauge("download", download / (download + 50));
+  setGauge("upload", upload / (upload + 30));
+
+  return { ping_ms: ping, download_mbps: download, upload_mbps: upload };
+}
+
+async function saveResults(sessionId, results) {
+  const response = await fetch("/api/results", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      session_id: sessionId,
+      runs: results.map((result, index) => ({
+        run_number: index + 1,
+        ping_ms: result.ping_ms,
+        download_mbps: result.download_mbps,
+        upload_mbps: result.upload_mbps
+      }))
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.saved) {
+    throw new Error(data.error || "Could not save results");
+  }
+  return data;
+}
+
+function revNookMeter() {
+  const logo = document.getElementById("nookSpeedLogo");
+  if (!logo) return;
+  logo.classList.remove("revving");
+  void logo.getBoundingClientRect();
+  logo.classList.add("revving");
+  logo.addEventListener("animationend", () => logo.classList.remove("revving"), { once: true });
+}
+
+async function startTest() {
+  if (running) return;
+  running = true;
+  revNookMeter();
+
+  const button = document.getElementById("startBtn");
+  button.disabled = true;
+  button.textContent = "TESTING…";
+  const results = [];
+  const sessionId = makeSessionId();
+
+  ["ping", "download", "upload"].forEach(id => {
+    setValue(id, "—");
+    setGauge(id, 0);
+  });
+  setValue("connection", connectionInfo());
+
+  try {
+    for (let run = 1; run <= TOTAL_RUNS; run++) {
+      showStatus(`RUN ${run}/${TOTAL_RUNS} · MEASURING PING…`);
+      const ping = await measurePing();
+
+      showStatus(`RUN ${run}/${TOTAL_RUNS} · MEASURING DOWNLOAD…`);
+      const download = await measureDownload();
+
+      showStatus(`RUN ${run}/${TOTAL_RUNS} · MEASURING UPLOAD…`);
+      const upload = await measureUpload();
+
+      results.push({ ping_ms: ping, download_mbps: download, upload_mbps: upload });
+
+      setValue("ping", ping.toFixed(0));
+      setValue("download", formatSpeed(download));
+      setValue("upload", formatSpeed(upload));
+      setGauge("ping", 1 - Math.min(ping, 300) / 300);
+      setGauge("download", download / (download + 50));
+      setGauge("upload", upload / (upload + 30));
+    }
+
+    showStatus("CALCULATING THREE-RUN AVERAGES…");
+    displayResults(results);
+    showStatus("SAVING RESULTS TO DATABASE…");
+    await saveResults(sessionId, results);
+    showStatus("COMPLETE · 3 RUNS SAVED · AVERAGES DISPLAYED");
+
+    console.log("Saved speed-test session:", {
+      sessionId,
+      runs: results,
+      averages: {
+        ping_ms: average(results.map(r => r.ping_ms)),
+        download_mbps: average(results.map(r => r.download_mbps)),
+        upload_mbps: average(results.map(r => r.upload_mbps))
+      }
+    });
+  } catch (error) {
+    console.error("Speed test failed:", error);
+    if (results.length === TOTAL_RUNS) {
+      showStatus("TESTS COMPLETE, BUT SAVING FAILED · CHECK FLASK SERVER");
+    } else {
+      showStatus(`TEST FAILED AFTER ${results.length}/${TOTAL_RUNS} RUNS · ` +
+        (error.name === "AbortError" ? "REQUEST TIMED OUT" :
+         "NETWORK, SERVER, OR SAVE ERROR"));
+    }
+  } finally {
+    running = false;
+    button.disabled = false;
+    button.textContent = "RETEST";
+  }
+}
+
+setValue("connection", connectionInfo());
+
+
+function historyNumber(value, digits = 1) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(digits) : '—';
+}
+
+function historyDate(value) {
+  if (!value) return 'Date unavailable';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString([], {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function drawHistoryChart(rows) {
+  const svg = document.getElementById('historyChart');
+  const data = [...rows].reverse().slice(-10);
+  if (!data.length) {
+    svg.innerHTML = '<text x="320" y="105" text-anchor="middle" fill="#888d85" font-size="12">Run a test to start your chart</text>';
+    return;
+  }
+  const W = 640, H = 210, left = 36, right = 14, top = 14, bottom = 30;
+  const plotW = W - left - right, plotH = H - top - bottom;
+  const maxValue = Math.max(1, ...data.map(r => Math.max(Number(r.avg_download_mbps) || 0, Number(r.avg_upload_mbps) || 0))) * 1.15;
+  const x = i => data.length === 1 ? left + plotW / 2 : left + i * plotW / (data.length - 1);
+  const y = v => top + plotH - (Math.max(0, Number(v) || 0) / maxValue) * plotH;
+  let markup = '';
+  for (let i = 0; i <= 4; i++) {
+    const yy = top + i * plotH / 4;
+    const val = maxValue * (1 - i / 4);
+    markup += `<line x1="${left}" y1="${yy}" x2="${W-right}" y2="${yy}" stroke="#30332e" stroke-width="1"/>`;
+    markup += `<text x="${left-7}" y="${yy+4}" text-anchor="end" fill="#888d85" font-size="10">${val.toFixed(0)}</text>`;
+  }
+  const series = [
+    { key: 'avg_download_mbps', color: '#12d6a0' },
+    { key: 'avg_upload_mbps', color: '#55b9f5' }
+  ];
+  for (const line of series) {
+    const points = data.map((row, i) => `${x(i)},${y(row[line.key])}`).join(' ');
+    markup += `<polyline points="${points}" fill="none" stroke="${line.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    data.forEach((row, i) => {
+      markup += `<circle cx="${x(i)}" cy="${y(row[line.key])}" r="3.5" fill="${line.color}"/>`;
+    });
+  }
+  data.forEach((row, i) => {
+    if (data.length <= 6 || i === 0 || i === data.length - 1 || i % 2 === 0) {
+      markup += `<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#888d85" font-size="9">${i+1}</text>`;
+    }
+  });
+  svg.innerHTML = markup;
+}
+
+function renderHistory(rows) {
+  const list = document.getElementById('historyList');
+  const sessions = Array.isArray(rows) ? rows : [];
+  document.getElementById('statSessions').textContent = sessions.length;
+  if (!sessions.length) {
+    ['statPing', 'statDownload', 'statUpload'].forEach(id => document.getElementById(id).textContent = '—');
+    list.innerHTML = '<div class="history-empty">NO SAVED TESTS YET<br>Run a speed test and your results will appear here.</div>';
+    drawHistoryChart([]);
+    return;
+  }
+  const mean = key => sessions.reduce((sum, row) => sum + (Number(row[key]) || 0), 0) / sessions.length;
+  document.getElementById('statPing').textContent = historyNumber(mean('avg_ping_ms'));
+  document.getElementById('statDownload').textContent = historyNumber(mean('avg_download_mbps'), 2);
+  document.getElementById('statUpload').textContent = historyNumber(mean('avg_upload_mbps'), 2);
+  list.innerHTML = sessions.map(row => `
+    <article class="history-row">
+      <div class="history-date">${escapeHTML(historyDate(row.created_at))}</div>
+      <div class="history-metric"><small>LATENCY</small>${historyNumber(row.avg_ping_ms)} ms</div>
+      <div class="history-metric"><small>DOWNLOAD</small>${historyNumber(row.avg_download_mbps, 2)} Mbps</div>
+      <div class="history-metric"><small>UPLOAD</small>${historyNumber(row.avg_upload_mbps, 2)} Mbps</div>
+    </article>`).join('');
+  drawHistoryChart(sessions);
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+async function loadHistory() {
+  const button = document.getElementById('refreshHistoryBtn');
+  const list = document.getElementById('historyList');
+  if (button) { button.disabled = true; button.textContent = 'LOADING…'; }
+  try {
+    const response = await fetch('/api/history', { cache: 'no-store' });
+    if (!response.ok) throw new Error('History request failed (' + response.status + ')');
+    const payload = await response.json();
+    const rows = Array.isArray(payload) ? payload : (payload.history || payload.sessions || payload.results || []);
+    renderHistory(rows);
+  } catch (error) {
+    console.error('Could not load speed-test history:', error);
+    list.innerHTML = '<div class="history-empty">COULD NOT LOAD HISTORY<br>Check that Flask is running and /api/history is available, then refresh.</div>';
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'REFRESH HISTORY'; }
+  }
+}
+
+loadHistory();
+window.addEventListener("DOMContentLoaded", revNookMeter, { once: true });
+</script>
+</body>
+</html>
