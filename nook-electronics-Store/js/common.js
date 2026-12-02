@@ -47,7 +47,7 @@ function productCard(p) {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
         </button>
         <a href="product.html?id=${p.id}" class="bezel" aria-label="View ${p.name}">
-          <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.closest('.product-media').querySelector('.bezel').style.background='linear-gradient(155deg,#1B2140,#0C0F1D)'; this.remove();">
+          <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.closest('.product-media').querySelector('.bezel').style.background='#262423'; this.remove();">
         </a>
       </div>
       <div class="product-body">

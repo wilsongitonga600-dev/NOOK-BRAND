@@ -8,22 +8,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
 
 :root {
-  /* ---- Color ---- */
-  --bg: #F4F5F8;
-  --surface: #FFFFFF;
-  --surface-sunken: #ECEEF3;
-  --ink: #161A2C;
-  --ink-soft: #565C74;
-  --heading: #12172B;
-  --navy: #12172B;
-  --navy-soft: #232A45;
-  --amber: #E8A33D;
-  --amber-dark: #C97F1E;
-  --teal: #22B8A6;
-  --red: #D9524B;
-  --line: #E3E5EC;
-  --line-on-navy: rgba(255,255,255,0.12);
-  --skel-highlight: #F6F7FA;
+  /* ---- Color: warm matte neutrals, one muted accent. No glow, no gradients. ---- */
+  --bg: #F2F0EC;
+  --surface: #FAF9F6;
+  --surface-sunken: #E9E6E0;
+  --ink: #1F1D1B;
+  --ink-soft: #6A655E;
+  --heading: #171513;
+  --chrome: #1A1918;          /* header / footer / hero: matte black in both themes */
+  --chrome-soft: #252322;
+  --accent: #D97757;          /* muted terracotta */
+  --accent-strong: #B9552F;   /* text/links on light surfaces, hover */
+  --ok: #2E2B28;              /* in-stock, success: neutral, not green */
+  --on-ok: #FAF9F6;
+  --accent-hover: #C8694A;
+  --red: #B84A3E;
+  --line: #DDD9D2;
+  --line-on-navy: rgba(255,255,255,0.09);
+  --skel-highlight: #F4F2EE;
 
   /* ---- Type ---- */
   --font-display: 'Space Grotesk', 'Inter', sans-serif;
@@ -34,9 +36,9 @@
   --r-sm: 10px;
   --r-md: 16px;
   --r-lg: 22px;
-  --shadow-card: 0 1px 2px rgba(18,23,43,0.04), 0 8px 24px -12px rgba(18,23,43,0.14);
-  --shadow-card-hover: 0 4px 10px rgba(18,23,43,0.06), 0 18px 36px -16px rgba(18,23,43,0.22);
-  --shadow-inset: inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(18,23,43,0.03);
+  --shadow-card: 0 1px 2px rgba(23,21,19,0.05);
+  --shadow-card-hover: 0 6px 18px -10px rgba(23,21,19,0.25);
+  --shadow-inset: none;
 
   /* ---- Motion ---- */
   --ease: cubic-bezier(.22,.9,.32,1);
@@ -44,20 +46,24 @@
   --med: 260ms;
 }
 
-/* Dark theme — same brand colors (navy/amber/teal), surfaces + text invert.
-   Header/footer/hero/bezel stay navy in both themes on purpose: they're
-   brand chrome, not page background. */
+/* Dark theme: matte black. Header/footer/hero/bezel stay matte black in both themes. */
 [data-theme="dark"] {
-  --bg: #0E1120;
-  --surface: #171B2E;
-  --surface-sunken: #1F2438;
-  --ink: #E7E9F2;
-  --ink-soft: #9AA0BE;
-  --heading: #F4F5FA;
-  --line: #2B3049;
-  --skel-highlight: #262B44;
-  --shadow-card: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
-  --shadow-card-hover: 0 4px 10px rgba(0,0,0,0.35), 0 18px 36px -16px rgba(0,0,0,0.6);
+  --bg: #1A1918;
+  --surface: #232120;
+  --surface-sunken: #2B2927;
+  --ink: #ECE8E1;
+  --ink-soft: #A59F96;
+  --heading: #F5F2EC;
+  --chrome: #141312;
+  --chrome-soft: #1E1C1B;
+  --accent-strong: #E08B6D;   /* lighter so it reads on dark surfaces */
+  --ok: #D8D2C8;              /* warm cream, not green */
+  --on-ok: #1A1918;
+  --red: #D1685B;
+  --line: #36332F;
+  --skel-highlight: #302D2A;
+  --shadow-card: none;
+  --shadow-card-hover: 0 8px 20px -12px rgba(0,0,0,0.7);
 }
 
 * { box-sizing: border-box; }
@@ -111,7 +117,7 @@ h1, h2, h3 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--amber-dark);
+  outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -143,7 +149,7 @@ h1, h2, h3 {
 .section-head .link {
   font-size: 13px;
   font-weight: 500;
-  color: var(--amber-dark);
+  color: var(--accent-strong);
   white-space: nowrap;
 }
 
@@ -153,7 +159,7 @@ h1, h2, h3 {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--navy);
+  background: var(--chrome);
   color: #fff;
   border-bottom: 1px solid var(--line-on-navy);
 }
@@ -181,7 +187,7 @@ h1, h2, h3 {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: linear-gradient(155deg, var(--amber) 0%, var(--amber-dark) 100%);
+  background: var(--accent);
   position: relative;
   flex-shrink: 0;
 }
@@ -190,7 +196,7 @@ h1, h2, h3 {
   position: absolute;
   inset: 6px 6px 10px 6px;
   border-radius: 3px;
-  background: var(--navy);
+  background: var(--chrome);
   opacity: 0.85;
 }
 
@@ -269,8 +275,8 @@ h1, h2, h3 {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--amber);
-  color: var(--navy);
+  background: var(--accent);
+  color: var(--chrome);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
@@ -289,7 +295,7 @@ h1, h2, h3 {
 
 .subnav {
   display: none;
-  background: var(--navy-soft);
+  background: var(--chrome-soft);
   border-top: 1px solid var(--line-on-navy);
 }
 @media (min-width: 900px) { .subnav { display: block; } }
@@ -319,7 +325,7 @@ h1, h2, h3 {
 .mobile-search {
   display: block;
   padding: 10px 16px 14px;
-  background: var(--navy);
+  background: var(--chrome);
 }
 @media (min-width: 640px) { .mobile-search { display: none; } }
 .mobile-search input {
@@ -336,7 +342,7 @@ h1, h2, h3 {
 
 .mobile-drawer {
   display: none;
-  background: var(--navy);
+  background: var(--chrome);
   border-top: 1px solid var(--line-on-navy);
 }
 .mobile-drawer.open { display: block; }
@@ -360,7 +366,7 @@ h1, h2, h3 {
 
 .site-footer {
   margin-top: 40px;
-  background: var(--navy);
+  background: var(--chrome);
   color: rgba(255,255,255,0.65);
   font-size: 13px;
 }
