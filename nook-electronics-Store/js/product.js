@@ -42,7 +42,7 @@ function renderProduct(product) {
   els.pdImage.src = product.img;
   els.pdImage.alt = product.name;
   els.pdImage.onerror = function () {
-    this.closest('.product-detail-bezel').style.background = 'linear-gradient(155deg,#1B2140,#0C0F1D)';
+    this.closest('.product-detail-bezel').style.background = '#262423';
     this.remove();
   };
 

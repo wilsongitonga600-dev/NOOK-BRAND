@@ -15,7 +15,7 @@ function cartLineRow(line) {
     <article class="cart-line" data-id="${line.id}">
       <div class="cart-line-media">
         <div class="bezel">
-          <img src="${line.img}" alt="${line.name}" loading="lazy" onerror="this.closest('.cart-line-media').querySelector('.bezel').style.background='linear-gradient(155deg,#1B2140,#0C0F1D)'; this.remove();">
+          <img src="${line.img}" alt="${line.name}" loading="lazy" onerror="this.closest('.cart-line-media').querySelector('.bezel').style.background='#262423'; this.remove();">
         </div>
       </div>
       <div class="cart-line-body">
