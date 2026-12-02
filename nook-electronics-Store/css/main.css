@@ -171,34 +171,50 @@ h1, h2, h3 {
   height: 60px;
 }
 
-.logo {
-  display: flex;
+/* ---- Nook logo (cart mark + wordmark). Transparent background; sits on the matte header. ---- */
+
+.nook-logo {
+  --nook-logo-ink: #F5F2EC;
+  --nook-logo-accent: var(--accent);
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: -0.01em;
-  color: #fff;
+  gap: clamp(7px, 2vw, 10px);
   flex-shrink: 0;
+  color: var(--nook-logo-ink);
+  line-height: 1;
+  border-radius: 8px;
 }
 
-.logo-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--accent);
-  position: relative;
+.nook-logo-mark {
+  display: block;
   flex-shrink: 0;
+  width: clamp(26px, 7vw, 30px);
+  height: clamp(26px, 7vw, 30px);
+  overflow: visible;
 }
-.logo-mark::after {
-  content: '';
-  position: absolute;
-  inset: 6px 6px 10px 6px;
-  border-radius: 3px;
-  background: var(--chrome);
-  opacity: 0.85;
+
+.nook-logo-cart {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
+.nook-logo-device { fill: var(--nook-logo-accent); }
+.nook-logo-wheel { fill: currentColor; }
+
+.nook-logo-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(17px, 4.6vw, 19px);
+  letter-spacing: 0.14em;
+  margin-right: -0.14em; /* cancel trailing tracking so the logo has no phantom gap */
+  white-space: nowrap;
+}
+
+.nook-logo-mark { transition: transform var(--fast) var(--ease); }
+.nook-logo:hover .nook-logo-mark { transform: translateY(-1px); }
+.nook-logo:focus-visible { outline: 2px solid var(--nook-logo-accent); outline-offset: 4px; }
 
 .header-search {
   flex: 1;
