@@ -1,0 +1,9 @@
+speedtest/__pycache__/
+speedtest/*.pyc
+speedtest/instance/
+speedtest/speedtest.db
+speedtest/templates/*.bak
+speedtest/templates/nook-speedtest-integrated-patched.html
+speedtest/__pycache__/
+speedtest/*.pyc
+speedtest/instance/

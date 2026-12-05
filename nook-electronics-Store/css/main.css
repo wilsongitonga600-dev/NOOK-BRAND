@@ -1,0 +1,423 @@
+/* ==========================================================================
+   NOOK ELECTRONICS — Design System
+   Signature: the "bezel" — every product image sits inside a device-style
+   frame with a thin screen-reflection highlight, tying the whole store back
+   to the thing it sells.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+:root {
+  /* ---- Color: warm matte neutrals, one muted accent. No glow, no gradients. ---- */
+  --bg: #F2F0EC;
+  --surface: #FAF9F6;
+  --surface-sunken: #E9E6E0;
+  --ink: #1F1D1B;
+  --ink-soft: #6A655E;
+  --heading: #171513;
+  --chrome: #1A1918;          /* header / footer / hero: matte black in both themes */
+  --chrome-soft: #252322;
+  --accent: #D97757;          /* muted terracotta */
+  --accent-strong: #B9552F;   /* text/links on light surfaces, hover */
+  --ok: #2E2B28;              /* in-stock, success: neutral, not green */
+  --on-ok: #FAF9F6;
+  --accent-hover: #C8694A;
+  --red: #B84A3E;
+  --line: #DDD9D2;
+  --line-on-navy: rgba(255,255,255,0.09);
+  --skel-highlight: #F4F2EE;
+
+  /* ---- Type ---- */
+  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* ---- Radius / Shadow ---- */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --shadow-card: 0 1px 2px rgba(23,21,19,0.05);
+  --shadow-card-hover: 0 6px 18px -10px rgba(23,21,19,0.25);
+  --shadow-inset: none;
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(.22,.9,.32,1);
+  --fast: 150ms;
+  --med: 260ms;
+}
+
+/* Dark theme: matte black. Header/footer/hero/bezel stay matte black in both themes. */
+[data-theme="dark"] {
+  --bg: #1A1918;
+  --surface: #232120;
+  --surface-sunken: #2B2927;
+  --ink: #ECE8E1;
+  --ink-soft: #A59F96;
+  --heading: #F5F2EC;
+  --chrome: #141312;
+  --chrome-soft: #1E1C1B;
+  --accent-strong: #E08B6D;   /* lighter so it reads on dark surfaces */
+  --ok: #D8D2C8;              /* warm cream, not green */
+  --on-ok: #1A1918;
+  --red: #D1685B;
+  --line: #36332F;
+  --skel-highlight: #302D2A;
+  --shadow-card: none;
+  --shadow-card-hover: 0 8px 20px -12px rgba(0,0,0,0.7);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background var(--med) var(--ease), color var(--med) var(--ease);
+}
+
+img { max-width: 100%; display: block; }
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--heading);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.price {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.container {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 720px) {
+  .container { padding-inline: 32px; }
+}
+
+.section {
+  padding-block: 40px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.section-head h2 { font-size: 20px; }
+
+.section-head .link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+/* ---- Header ---- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--chrome);
+  color: #fff;
+  border-bottom: 1px solid var(--line-on-navy);
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+}
+
+/* ---- Nook logo (cart mark + wordmark). Transparent background; sits on the matte header. ---- */
+
+.nook-logo {
+  --nook-logo-ink: #F5F2EC;
+  --nook-logo-accent: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(7px, 2vw, 10px);
+  flex-shrink: 0;
+  color: var(--nook-logo-ink);
+  line-height: 1;
+  border-radius: 8px;
+}
+
+.nook-logo-mark {
+  display: block;
+  flex-shrink: 0;
+  width: clamp(26px, 7vw, 30px);
+  height: clamp(26px, 7vw, 30px);
+  overflow: visible;
+}
+
+.nook-logo-cart {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nook-logo-device { fill: var(--nook-logo-accent); }
+.nook-logo-wheel { fill: currentColor; }
+
+.nook-logo-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(17px, 4.6vw, 19px);
+  letter-spacing: 0.14em;
+  margin-right: -0.14em; /* cancel trailing tracking so the logo has no phantom gap */
+  white-space: nowrap;
+}
+
+.nook-logo-mark { transition: transform var(--fast) var(--ease); }
+.nook-logo:hover .nook-logo-mark { transform: translateY(-1px); }
+.nook-logo:focus-visible { outline: 2px solid var(--nook-logo-accent); outline-offset: 4px; }
+
+.header-search {
+  flex: 1;
+  display: none;
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .header-search { display: block; }
+}
+
+.header-search input {
+  width: 100%;
+  height: 38px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  padding: 0 16px 0 38px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  transition: background var(--fast) var(--ease);
+}
+.header-search input::placeholder { color: rgba(255,255,255,0.5); }
+.header-search input:focus { background: rgba(255,255,255,0.16); outline: none; }
+
+.header-search .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* ---- Theme toggle ---- */
+
+.theme-toggle svg {
+  transition: transform var(--med) var(--ease);
+}
+
+.theme-toggle .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: none; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: block; }
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  position: relative;
+  transition: background var(--fast) var(--ease);
+}
+.icon-btn:hover { background: rgba(255,255,255,0.08); }
+.icon-btn:active { transform: scale(0.94); }
+
+.cart-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--chrome);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  display: grid;
+  place-items: center;
+  transform: scale(1);
+  transition: transform var(--fast) var(--ease);
+}
+.cart-badge.bump { animation: badge-bump 340ms var(--ease); }
+
+.menu-toggle {
+  display: grid;
+  place-items: center;
+}
+@media (min-width: 900px) { .menu-toggle { display: none; } }
+
+.subnav {
+  display: none;
+  background: var(--chrome-soft);
+  border-top: 1px solid var(--line-on-navy);
+}
+@media (min-width: 900px) { .subnav { display: block; } }
+
+.subnav-list {
+  list-style: none;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  height: 42px;
+  align-items: center;
+  overflow-x: auto;
+}
+
+.subnav-list a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.75);
+  white-space: nowrap;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.subnav-list a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+.mobile-search {
+  display: block;
+  padding: 10px 16px 14px;
+  background: var(--chrome);
+}
+@media (min-width: 640px) { .mobile-search { display: none; } }
+.mobile-search input {
+  width: 100%;
+  height: 38px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.mobile-search input::placeholder { color: rgba(255,255,255,0.5); }
+
+.mobile-drawer {
+  display: none;
+  background: var(--chrome);
+  border-top: 1px solid var(--line-on-navy);
+}
+.mobile-drawer.open { display: block; }
+@media (min-width: 900px) { .mobile-drawer { display: none !important; } }
+
+.mobile-drawer ul {
+  list-style: none;
+  margin: 0;
+  padding: 8px 8px 16px;
+}
+.mobile-drawer a {
+  display: block;
+  padding: 12px 10px;
+  border-radius: 10px;
+  color: rgba(255,255,255,0.85);
+  font-size: 14px;
+}
+.mobile-drawer a:active { background: rgba(255,255,255,0.08); }
+
+/* ---- Footer ---- */
+
+.site-footer {
+  margin-top: 40px;
+  background: var(--chrome);
+  color: rgba(255,255,255,0.65);
+  font-size: 13px;
+}
+
+.footer-grid {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: 1fr;
+  padding-block: 36px 20px;
+}
+
+@media (min-width: 720px) {
+  .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+}
+
+.footer-grid h4 {
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.footer-grid ul { list-style: none; margin: 0; padding: 0; }
+.footer-grid li { margin-bottom: 8px; }
+.footer-grid a:hover { color: #fff; }
+
+.footer-bottom {
+  border-top: 1px solid var(--line-on-navy);
+  padding-block: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}

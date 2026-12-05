@@ -1,0 +1,45 @@
+/* Auth pages (login / signup / forgot-password / reset-password).
+   Loaded alongside the main style.css — reuses all existing tokens,
+   .card, .field, .btn-primary etc. This file only adds the handful
+   of layout rules those pages need that the app shell doesn't have
+   (centered pre-login layout, no bottom nav / topbar). */
+
+.auth-page {
+  max-width: 420px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+.auth-logo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.auth-card { padding: 28px 24px; }
+
+.auth-links {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: 18px; font-size: 13.5px; flex-wrap: wrap;
+}
+.auth-links a { color: var(--text-secondary); text-decoration: none; }
+.auth-links a:hover { color: var(--accent); }
+
+.auth-success {
+  background: rgba(201, 242, 75, 0.08);
+  border: 1px solid rgba(201, 242, 75, 0.25);
+  color: var(--accent);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.auth-success a { color: var(--accent); font-weight: 600; }
+
+button:disabled { opacity: 0.65; cursor: default; }
