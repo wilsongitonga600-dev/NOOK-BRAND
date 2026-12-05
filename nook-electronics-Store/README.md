@@ -1,211 +1,265 @@
-# Nook Electronics
 
-## Phase 1 — UI Foundation
+#manual
 
-Static HTML/CSS/JS only. Matches the project structure from the architecture
-spec so later phases (Supabase, auth, cart, payments) drop in without a
-restructure.
+python3 organise.py            # dry run: only prints what would move
+python3 organise.py --apply    # actually moves files
+python3 organise.py --undo     # reverts the last run
 
-```
-index.html           Home page (header, hero, categories, product grids, footer)
-css/main.css          Design tokens, base styles, header/footer layout
-css/components.css    Buttons, hero, category tiles, product cards, catalog toolbar
-css/animations.css    Keyframes + transition rules, respects prefers-reduced-motion
-js/common.js          Shared: product card markup, cart interactions, nav rendering
-js/app.js             Home page rendering
-```
+# Nook Electronics Database (SQLite and PostgreSQL)
 
-## Phase 2 — Product Catalog (SQLite CLI only, no Python/Node required)
+The product database for the Nook Electronics store. The same tables come in two versions, so you can work with either command-line tool:
 
-`products.html` reads from a real database instead of a hardcoded array —
-good for practicing SQL before the move to Supabase/Postgres — using
-**only the `sqlite3` CLI**. No Flask, no Node, no server at all: the site
-exports the database to a static JS file and reads that directly, so it
-works even opened as `file://index.html`.
+| File | Use it with | Good for |
+| --- | --- | --- |
+| `schema_sqlite.sql` | `sqlite3` | Local work on a phone or laptop, no server |
+| `schema_postgres.sql` | `psql` | A real Postgres database, including Supabase |
 
-```
-database/schema.sql   categories + products tables
-database/seed.sql      raw SQL INSERT statements — no Python needed
-database/export.sh     bash script: dumps nook.db → js/data.js as JSON
-js/data.js              AUTO-GENERATED — DB_PRODUCTS / DB_CATEGORIES arrays
-products.html           Catalog page: category filter, sort, search, "load more"
-js/products.js           Filters/sorts/paginates DB_PRODUCTS entirely in-browser
-```
+Both files create the same four tables, are safe to run twice, and reject bad data (see [Safety rules](#safety-rules)).
 
-### Setting it up in Termux
+> **Not included yet:** the tool that turns scraped JSON into SQL. Until it exists, add products with the SQL examples below. Also, the store's `database/export.sh` was written for the older, simpler schema and does not read these tables yet.
 
-```bash
-cd nook-electronics/database
+---
 
-# build and seed the database (first time, or to reset it)
-sqlite3 nook.db < schema.sql
-sqlite3 nook.db < seed.sql
+## Tables
 
-# export the DB to js/data.js — re-run this any time you change data
-bash export.sh
-```
+| Table | Holds | Key columns |
+| --- | --- | --- |
+| `categories` | Product categories | `slug` (unique, used in URLs), `name`, `icon`, optional `parent_id`, `sort_order` |
+| `products` | One row per product | `sku` (unique), `name`, `slug` (unique), `category_id`, `brand`, `price`, `old_price`, `stock`, `rating`, `review_count`, `image_url`, `badge`, `description`, `specs` (JSON), `is_published`, `created_at`, `updated_at` |
+| `product_images` | Extra gallery pictures | `product_id`, `url`, `position` |
+| `product_sources` | Where a scraped product came from | `product_id`, `source_name`, `source_url`, `source_price`, `scraped_at` |
 
-Then just open `index.html` or `products.html` in a browser — no server
-needed. `js/data.js` ships already generated, so the site works out of
-the box; re-run `export.sh` whenever you edit `nook.db` directly with
-`sqlite3` and want the site to reflect it.
+Notes:
 
-### Working with the data
+- Prices are whole Kenyan shillings (`45000`, not `45000.00`).
+- `badge` is `'sale'`, `'new'` or empty.
+- `updated_at` changes by itself whenever a product is edited.
+- `specs` holds anything that varies by product, for example `{"screen":"55in","ram":"8GB"}`.
+- Suggested SKU format: `CATEGORY-BRAND-MODEL-NN`, for example `TV-SAM-55Q60-01`.
 
-Everything is plain SQL through the `sqlite3` shell — e.g.:
+---
+
+## Option A: SQLite with `sqlite3`
+
+### Install (Termux)
 
 ```bash
-sqlite3 database/nook.db
-sqlite> UPDATE products SET stock = 0 WHERE name LIKE '%iPhone%';
-sqlite> INSERT INTO products (name, category_id, price, rating, stock, image_url)
-   ...> VALUES ('New Product', 'audio', 5000, 4.0, 10, 'https://...');
-sqlite> .quit
+pkg install sqlite
 ```
 
-Then `bash database/export.sh` and refresh the page to see the change.
+### Create the database
 
-### Why not a Python/Node API server?
-
-A live API (Flask, Express, etc.) means every filter/sort click hits a
-real query — closer to how Supabase will work in Phase 4 — but it costs
-an extra runtime installed on the device. Since storage is tight, this
-static-export approach keeps you writing and running real SQL by hand
-without installing anything beyond `sqlite3` itself. The trade-off is
-that filtering/sorting on `products.html` happens in JavaScript over the
-exported data, not via SQL per click — you still get the SQL practice
-when you edit the data, just not on every page interaction.
-
-## Design system
-
-- **Colors** — navy (`#12172B`) header/footer, amber (`#E8A33D`) as the one
-  accent for price/CTA, teal (`#22B8A6`) for in-stock/success states.
-- **Type** — Space Grotesk for headings, Inter for body text, IBM Plex Mono
-  for prices/SKUs/timestamps (gives the store a "spec sheet" feel that fits
-  an electronics retailer).
-- **Signature element** — the "bezel": every product image sits in a
-  dark device-frame with a soft screen-reflection highlight. Used in the
-  hero and every product card so the whole site visually echoes the
-  products it sells.
-
-## Phase 3 — Cart, Checkout, and Theme
-
-```
-js/cart.js             Cart page: renders localStorage cart joined with DB_PRODUCTS
-cart.html               Line items, qty steppers (clamped to real stock), remove, summary
-js/checkout.js          Delivery form + order simulation (no backend/payment yet)
-checkout.html            Delivery details, payment method (UI only), order summary
+```bash
+sqlite3 nook.db < schema_sqlite.sql
 ```
 
-Cart state persists in `localStorage` under `nook-cart` as `[{id, qty}, ...]` —
-product details are always looked up live from `DB_PRODUCTS` at render time,
-so editing prices/stock in the database and re-running `export.sh` is
-reflected immediately, nothing goes stale in the cart.
+Check it worked:
 
-Checkout validates the delivery form, then "places an order" by writing an
-order record to `localStorage` under `nook-orders` and clearing the cart.
-No payment is charged and nothing is sent anywhere — this is a placeholder
-until Phase 8 (M-Pesa) and Phase 4 (Supabase) land. The saved order shape
-(`customer`, `lines`, `subtotal`, `deliveryFee`, `total`, `status`) is kept
-close to what the eventual `orders` table will look like, so that swap
-should mostly be "write to Supabase instead of localStorage" rather than a
-rewrite of the checkout flow.
-
-Light/dark theme toggle (sun/moon button, top right on every page) persists
-to `localStorage` under `nook-theme` and is applied before first paint via
-a small inline script in each page's `<head>`, so there's no flash of the
-wrong theme on load.
-
-## Phase 3b — Product Detail
-
-```
-js/product.js           Reads ?id= from the URL, renders full product info + related items
-product.html              Breadcrumb, large image, price/stock/description, qty stepper, related grid
+```bash
+sqlite3 nook.db ".tables"
 ```
 
-Every product card (home, catalog, related-products) links to
-`product.html?id=<id>` now, so browsing actually goes somewhere.
+You should see `categories`, `product_images`, `product_sources` and `products`.
 
-## Phase 3c — Order History
+### Open it
 
-```
-js/orders.js             Reads localStorage 'nook-orders' (written by checkout.js)
-orders.html                Order cards: id, date, status, line items, delivery fee, total
+```bash
+sqlite3 nook.db
 ```
 
-Purely a local record right now — same as the cart, it lives in
-`localStorage` on this device only and gets replaced by a real Supabase
-query (scoped to the logged-in customer) once auth (Phase 5) is in place.
-Orders render newest first.
+Then, inside the shell, run this **every time you open it**:
 
-## Phase 3d — Account
-
-```
-js/account.js             Local profile (name/phone/email/county/town), overview stats, reset
-account.html                Profile form, orders/cart/theme overview, "clear local data"
+```sql
+PRAGMA foreign_keys = ON;
 ```
 
-Same pattern as everything else pre-Supabase: the "account" is a profile
-object saved to `localStorage` under `nook-account`, with no real sign-in.
-It exists mainly so checkout can eventually pre-fill delivery details from
-it. The overview card reads the same `getOrders()`/cart helpers as
-`orders.html` and `cart.html` (moved into `js/common.js` so all three
-pages share one implementation instead of three copies). "Clear local
-data" wipes cart, orders, and profile from this device — handy for
-resetting to a clean state while testing.
+SQLite does not enforce links between tables unless you ask. Without this line you could add a product to a category that does not exist. Type `.quit` to leave.
 
-## Known-issue fixes
+---
 
-**Broken CSS/JS on some navigations.** CSS/JS links used to be relative
-(`css/main.css`), and clicking between pages surfaced a real bug: the dev
-server rewrites `orders.html` → `/orders` (a 301 to a clean, extensionless
-URL), and a same-page "helper" script that used to live here was
-force-adding a trailing slash to any extensionless path, turning `/orders`
-into `/orders/`. That flipped how the browser resolves relative links —
-`css/main.css` now meant `/orders/css/main.css` instead of `/css/main.css`
-— so every stylesheet and script 404'd right after that redirect fired.
-That helper script has been removed, and every CSS/JS reference is now
-**root-relative** (`/css/main.css`, `/js/data.js`) instead of relative to
-the current page. A root-relative path always means the same file
-regardless of what the address bar shows — extensionless, trailing slash
-or not, redirected or not — so this class of bug shouldn't resurface. (If
-the site is ever served from something other than the domain root — nested
-under a subfolder on a shared host, say — these would need to go back to
-relative or be prefixed with that subfolder; ask if that comes up.)
+## Option B: PostgreSQL with `psql`
 
-**"Product not found" for a product you just clicked.** This happens
-when a page has `js/data.js` loaded in memory from *before* you last ran
-`database/export.sh` — the tab is showing product cards from the old
-export, but `product.html` loads the *current* `js/data.js` fresh, so an
-id that existed in the stale tab's data may no longer exist in the
-current one. Fix: after re-running `export.sh`, refresh any already-open
-tabs (`index.html`, `products.html`) before clicking through — a fresh
-page load always gets the current data. Separately, a real edge-case bug
-in the id-parsing (a missing `?id=` was parsing to `0` instead of
-correctly showing "not found") has also been fixed.
+### Install (Termux)
 
-## Working right now
+```bash
+pkg install postgresql
+```
 
-- Mobile drawer menu (hamburger, under 900px)
-- Sticky navy header with desktop search bar / mobile search row
-- Home page and catalog page both render from the same SQLite-exported data
-- Category filter, sort, live search, and "load more" pagination on the catalog page
-- Product detail page with breadcrumb, quantity stepper, and related products
-- Persistent cart (localStorage), checkout flow, and local order history
-- Light/dark theme toggle on every page
-- Add-to-cart: thumbnail flies to the cart icon, badge count bumps
-- Wishlist heart toggle (visual only — no persistence yet)
-- Fully responsive: mobile-first, tested down to ~360px width
+### Connect to a hosted database (for example Supabase)
 
-## Not yet wired (later phases per the spec)
+Copy the connection string from your project's database settings, then keep it in a variable instead of typing it each time:
 
-- Every page referenced in the nav is now built. What's left is backend
-  work, not pages: no real database (still SQLite exported to a static
-  file), no auth, no payments.
-- No auth — checkout collects delivery details but doesn't create an
-  account or log the customer in, and order history is per-device, not
-  per-customer.
-- No real payment — M-Pesa/card is Phase 8.
-- Phase 4 replaces `database/` + `js/data.js` with a live Supabase client —
-  `DB_PRODUCTS` / `DB_CATEGORIES` were kept as plain arrays of the same
-  shape on purpose so that swap is mostly a data-source change, not a
-  rewrite of the pages that consume them.
+```bash
+export DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/postgres'
+psql "$DATABASE_URL" -f schema_postgres.sql
+```
+
+Never commit this connection string or paste it into a public repository. It contains your password.
+
+### Or use a local database
+
+```bash
+createdb nook
+psql nook -f schema_postgres.sql
+```
+
+Check it worked:
+
+```bash
+psql "$DATABASE_URL" -c '\dt'      # hosted
+psql nook -c '\dt'                 # local
+```
+
+---
+
+## Everyday tasks
+
+The commands below work in both tools. Where they differ, both versions are shown. In the examples, run them inside `sqlite3 nook.db` or `psql`.
+
+### Add a category
+
+```sql
+INSERT INTO categories (slug, name, icon)
+VALUES ('phones', 'Phones & Tablets', 'phone')
+ON CONFLICT (slug) DO NOTHING;
+```
+
+`icon` must match an icon name the website knows (`tv`, `phone`, `audio`, `fridge`, `washing`, `kitchen`, `computer`, `accessories`).
+
+### Add a product
+
+```sql
+INSERT INTO products (sku, name, slug, category_id, brand, price, stock, image_url, description)
+VALUES ('PH-SAM-A54-01', 'Samsung Galaxy A54', 'samsung-galaxy-a54',
+        (SELECT id FROM categories WHERE slug = 'phones'),
+        'Samsung', 45000, 14,
+        'https://example.com/a54.jpg', '6.4-inch AMOLED display.')
+ON CONFLICT (sku) DO NOTHING;
+```
+
+`ON CONFLICT (sku) DO NOTHING` means running it twice does not create a duplicate. Looking up the category by slug means you do not need to know its number.
+
+### Change a price or put a product on sale
+
+```sql
+UPDATE products
+SET price = 43500, old_price = 45000, badge = 'sale'
+WHERE sku = 'PH-SAM-A54-01';
+```
+
+### Change stock
+
+```sql
+UPDATE products SET stock = 0 WHERE sku = 'PH-SAM-A54-01';
+```
+
+### Hide or show a product
+
+| | Hide | Show |
+| --- | --- | --- |
+| SQLite | `UPDATE products SET is_published = 0 WHERE sku = '...';` | `... SET is_published = 1 ...` |
+| PostgreSQL | `UPDATE products SET is_published = FALSE WHERE sku = '...';` | `... SET is_published = TRUE ...` |
+
+### Add a gallery image or a source link
+
+```sql
+INSERT INTO product_images (product_id, url, position)
+SELECT id, 'https://example.com/a54-2.jpg', 1
+FROM products WHERE sku = 'PH-SAM-A54-01';
+
+INSERT INTO product_sources (product_id, source_name, source_url, source_price, scraped_at)
+SELECT id, 'jumia', 'https://example.com/p/1', 44000, '2026-12-02'
+FROM products WHERE sku = 'PH-SAM-A54-01';
+```
+
+### Look things up
+
+```sql
+-- latest products with their category
+SELECT p.sku, p.name, c.name AS category, p.price, p.stock
+FROM products p JOIN categories c ON c.id = p.category_id
+ORDER BY p.created_at DESC LIMIT 20;
+
+-- how many products per category
+SELECT c.name, COUNT(*) AS products
+FROM products p JOIN categories c ON c.id = p.category_id
+GROUP BY c.name ORDER BY products DESC;
+
+-- running low on stock
+SELECT sku, name, stock FROM products WHERE stock <= 3 ORDER BY stock;
+
+-- discounted products
+SELECT sku, name, price, old_price FROM products WHERE old_price IS NOT NULL;
+```
+
+### Read a value from `specs`
+
+```sql
+-- SQLite
+SELECT name, json_extract(specs, '$.ram') FROM products;
+
+-- PostgreSQL
+SELECT name, specs->>'ram' FROM products;
+```
+
+### Run a saved SQL file
+
+```bash
+sqlite3 nook.db < my_changes.sql        # SQLite
+psql "$DATABASE_URL" -f my_changes.sql  # PostgreSQL
+```
+
+---
+
+## Safety rules
+
+The database refuses data that would break the store. Each of these fails with an error instead of saving:
+
+- a negative price or stock
+- an `old_price` that is not higher than `price`
+- a rating outside 0 to 5
+- a duplicate `sku` or `slug`
+- a product pointing at a category that does not exist (SQLite needs `PRAGMA foreign_keys = ON;`)
+- a `badge` other than `sale` or `new`
+
+An error does not damage anything. Fix the value and run the command again.
+
+---
+
+## Backups and resets
+
+**Back up before big changes.**
+
+```bash
+sqlite3 nook.db ".backup nook-backup.db"   # SQLite
+pg_dump "$DATABASE_URL" > nook-backup.sql  # PostgreSQL
+```
+
+**Start over (this deletes all data).**
+
+```bash
+rm nook.db && sqlite3 nook.db < schema_sqlite.sql   # SQLite
+```
+
+```sql
+-- PostgreSQL: run in psql, then run schema_postgres.sql again
+DROP TABLE IF EXISTS product_sources, product_images, products, categories CASCADE;
+```
+
+---
+
+## SQLite and PostgreSQL differences
+
+| | SQLite | PostgreSQL |
+| --- | --- | --- |
+| True/false columns | `0` and `1` | `FALSE` and `TRUE` |
+| Auto ids | `INTEGER PRIMARY KEY AUTOINCREMENT` | `GENERATED ALWAYS AS IDENTITY` |
+| Specs column | text that must be valid JSON | `JSONB` |
+| Timestamps | text, set with `datetime('now')` | `TIMESTAMPTZ`, set with `now()` |
+| Table links enforced | only after `PRAGMA foreign_keys = ON;` | always |
+
+---
+
+## Tested
+
+Both schema files were run against real databases (SQLite 3.53 and PostgreSQL 16), and every example above was run on both. Bad data was confirmed to be rejected for a negative price, a duplicate SKU, a too-low `old_price` and a missing category on both databases, and for an out-of-range rating on PostgreSQL. Running a schema file a second time changes nothing.
