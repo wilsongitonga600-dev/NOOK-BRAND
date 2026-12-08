@@ -87,3 +87,10 @@ Stop the server, then copy **both** `nook-player.db` and `media/`. One without t
 - Changing a cover leaves the old image in `media/`.
 - The last song, playback position and volume are not remembered.
 - There is no login, and the server accepts connections from the network. Anyone on the same Wi-Fi who knows your phone's address can play, add or remove tracks, so avoid running it on public Wi-Fi.
+
+
+## GitHub Pages browser demo
+
+The root `index.html` is the browser-only demo. It uses the visitor's file picker and IndexedDB/localStorage; it does not call the Node.js API. The full server-backed page is `player.html`, served by `server.js`, so the Node.js + SQLite3 installation remains separate.
+
+See [requirements.md](./requirements.md) for installation requirements and commands.
