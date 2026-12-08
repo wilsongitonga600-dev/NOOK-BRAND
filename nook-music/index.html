@@ -425,6 +425,8 @@
 </div>
 
 <input type="file" id="coverInput" accept="image/*" style="display:none">
+<input type="file" id="demoFilesInput" accept="audio/*,video/*" multiple style="display:none">
+<input type="file" id="demoFolderInput" accept="audio/*,video/*" webkitdirectory directory multiple style="display:none">
 
 <script>
 (function(){
@@ -469,6 +471,109 @@
 
   // Server persistence. Media files and playlist metadata are stored by the
   // Nook Node server instead of temporary browser object URLs.
+  const IS_DEMO = location.hostname === 'wilsongitonga600-dev.github.io' &&
+    location.pathname.toLowerCase().includes('/nook-music');
+  const demoFilesInput = document.getElementById('demoFilesInput');
+  const demoFolderInput = document.getElementById('demoFolderInput');
+  const DEMO_DB_NAME = 'nook-player-demo';
+  const DEMO_DB_VERSION = 1;
+
+  function openDemoDB(){
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('This browser does not support local playlist storage.'));
+      const request = indexedDB.open(DEMO_DB_NAME, DEMO_DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath: 'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function saveDemoPlaylist(){
+    const db = await openDemoDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('tracks', 'readwrite');
+      const store = tx.objectStore('tracks');
+      store.clear();
+      tracks.forEach(t => store.put({
+        id: t.id, name: t.name, title: t.title || '', artist: t.artist || '',
+        album: t.album || '', type: t.type, dur: t.dur || null,
+        file: t.file, coverBlob: t.coverBlob || null
+      }));
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Could not save playlist.'));
+    });
+    db.close();
+  }
+
+  async function loadDemoPlaylist(){
+    try {
+      const db = await openDemoDB();
+      const saved = await new Promise((resolve, reject) => {
+        const tx = db.transaction('tracks', 'readonly');
+        const request = tx.objectStore('tracks').getAll();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      tracks = saved.map(t => ({
+        ...t,
+        url: URL.createObjectURL(t.file),
+        cover: t.coverBlob ? URL.createObjectURL(t.coverBlob) : null
+      }));
+      currentIndex = -1;
+      renderList();
+      if (!tracks.length) {
+        emptyState.innerHTML = '<b>Nothing loaded yet</b><span>Select music or a folder from your device. Your demo playlist is stored in this browser.</span>';
+      }
+    } catch (err) {
+      console.error('Nook demo storage error:', err);
+      emptyState.innerHTML = '<b>Local storage unavailable</b><span>Your browser could not open IndexedDB. Try a current browser with site storage enabled.</span>';
+    }
+  }
+
+  async function addDemoFiles(fileList){
+    const files = Array.from(fileList || []).filter(file =>
+      /\\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|webm|mov|m4v)$/i.test(file.name)
+    );
+    if (!files.length) return;
+    for (const file of files) {
+      const type = /\\.(mp4|webm|mov|m4v)$/i.test(file.name) ? 'video' : 'audio';
+      const track = {
+        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+        name: file.name, title: null, artist: null, album: null, type,
+        file, url: URL.createObjectURL(file), coverBlob: null, cover: null, dur: null
+      };
+      if (type === 'audio' && typeof jsmediatags !== 'undefined') {
+        try {
+          const tags = await new Promise((resolve, reject) =>
+            jsmediatags.read(file, { onSuccess: result => resolve(result.tags || {}), onError: reject }));
+          track.title = tags.title || null;
+          track.artist = tags.artist || null;
+          track.album = tags.album || null;
+          if (tags.picture) {
+            const picture = tags.picture;
+            track.coverBlob = new Blob([new Uint8Array(picture.data)], { type: picture.format || 'image/jpeg' });
+            track.cover = URL.createObjectURL(track.coverBlob);
+          }
+        } catch (err) {
+          console.info('Track tags unavailable; using filename:', file.name);
+        }
+      }
+      tracks.push(track);
+    }
+    renderList();
+    try { await saveDemoPlaylist(); }
+    catch (err) {
+      console.error(err);
+      alert('Tracks were added for this session, but this browser could not save them for next time.');
+    }
+    if (currentIndex === -1 && tracks.length) playTrack(0, false);
+  }
+
   const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
   const apiUrl = (path) => `${API_BASE}${path}`;
 
@@ -668,7 +773,7 @@
     const track = tracks[i];
     const wasCurrent = i === currentIndex;
     try {
-      if (track && track.id) await removeTrackFromServerPlaylist(track.id);
+      if (!IS_DEMO && track && track.id) await removeTrackFromServerPlaylist(track.id);
     } catch (err) {
       console.error(err);
       return;
@@ -693,6 +798,7 @@
       currentIndex--;
     }
     renderList();
+    if (IS_DEMO) { try { await saveDemoPlaylist(); } catch (err) { console.error(err); } }
   }
 
   function setupAnalyser(){
@@ -931,8 +1037,23 @@
     }
   });
 
-  addFilesBtn.addEventListener('click', () => openPicker('files'));
-  addFolderBtn.addEventListener('click', () => openPicker('folder'));
+  if (IS_DEMO) {
+    addFilesBtn.addEventListener('click', () => demoFilesInput.click());
+    addFolderBtn.addEventListener('click', () => demoFolderInput.click());
+    demoFilesInput.addEventListener('change', async () => {
+      await addDemoFiles(demoFilesInput.files);
+      demoFilesInput.value = '';
+    });
+    demoFolderInput.addEventListener('change', async () => {
+      await addDemoFiles(demoFolderInput.files);
+      demoFolderInput.value = '';
+    });
+    document.querySelector('.tagline').textContent = 'browser demo · stored on this device';
+    document.getElementById('nowSub').textContent = 'Select music from your device to begin';
+  } else {
+    addFilesBtn.addEventListener('click', () => openPicker('files'));
+    addFolderBtn.addEventListener('click', () => openPicker('folder'));
+  }
 
   const headerSearch = document.getElementById('headerSearch');
   const listSearch = document.getElementById('listSearch');
@@ -971,6 +1092,18 @@
     const i = pendingCoverIndex;
     const t = tracks[i];
     try {
+      if (IS_DEMO) {
+        if (t.cover && t.cover.startsWith('blob:')) URL.revokeObjectURL(t.cover);
+        t.coverBlob = file;
+        t.cover = URL.createObjectURL(file);
+        t.coverSource = 'manual';
+        if (i === currentIndex) updateDiscArt(t, currentIndex);
+        renderList();
+        await saveDemoPlaylist();
+        pendingCoverIndex = -1;
+        coverInput.value = '';
+        return;
+      }
       const uploaded = await uploadToServer(file);
       const coverPath = uploaded.url;
       const res = await fetch(apiUrl(`/api/tracks/${t.id}`), {
@@ -1018,7 +1151,7 @@
 
   renderList();
   updateDiscArt(null, -1);
-  loadSavedPlaylist();
+  if (IS_DEMO) loadDemoPlaylist(); else loadSavedPlaylist();
 })();
 </script>
 </body>
