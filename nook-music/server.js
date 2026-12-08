@@ -10,7 +10,7 @@ const HOST = process.env.HOST || "127.0.0.1";
 const DB = path.join(__dirname, "nook-player.db");
 const MEDIA_DIR = path.join(__dirname, "media");
 
-const HTML = path.join(__dirname, "index.html");
+const HTML = path.join(__dirname, "player.html");
 
 // Songs are played from where they already are, but only from inside this folder.
 const MUSIC_ROOT = (() => {
