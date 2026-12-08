@@ -537,11 +537,11 @@
 
   async function addDemoFiles(fileList){
     const files = Array.from(fileList || []).filter(file =>
-      /\\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|webm|mov|m4v)$/i.test(file.name)
+      /\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|webm|mov|m4v)$/i.test(file.name)
     );
     if (!files.length) return;
     for (const file of files) {
-      const type = /\\.(mp4|webm|mov|m4v)$/i.test(file.name) ? 'video' : 'audio';
+      const type = /\.(mp4|webm|mov|m4v)$/i.test(file.name) ? 'video' : 'audio';
       const track = {
         id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
         name: file.name, title: null, artist: null, album: null, type,
