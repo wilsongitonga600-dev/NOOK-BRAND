@@ -211,7 +211,7 @@
     transition: width .2s ease, height .2s ease;
   }
   .disc-wrap.video-mode{
-    width: clamp(200px, 46vh, 380px);
+    width: min(100%, clamp(200px, 46vh, 380px));
     height: auto;
     aspect-ratio: 16 / 9;
   }
@@ -237,6 +237,7 @@
 
   .video-frame{
     display:none;
+    position:absolute; inset:0;
     width:100%; height:100%;
     border-radius: var(--radius-md);
     background:#000;
@@ -317,11 +318,11 @@
   }
 
   /* desktop / landscape: two-column grid, order defined by grid-area, not DOM */
-  @media (min-width: 880px){
+  @media (min-width: 880px) and (orientation: landscape){
     .app{
       display:grid;
-      grid-template-columns: 1.05fr 1fr;
-      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
       grid-template-areas: "header header" "list now";
     }
     .list-panel{ height:100%; }
@@ -334,6 +335,54 @@
     .collapse-toggle{ cursor:default; }
     .list-panel .list-search{ display:none; } /* the header search is enough here */
   }
+
+  /* wide but upright (a phone's "desktop site" in portrait): player on top, tracks below */
+  @media (min-width: 880px) and (orientation: portrait){
+    body{ padding:8px; }
+    .app{ max-width:none; padding:12px; gap:10px; }
+    .tagline, .now-panel .panel-title{ display:none; }
+    .now-panel{ order:1; padding:12px; }
+    .list-panel, .list-panel.collapsed{ order:2; flex:1 1 0; min-height:200px; padding:10px; }
+    .list-panel .track-list{ display:flex !important; }
+    .list-panel .list-search, .list-panel .chevron{ display:none; }
+    .collapse-toggle{ cursor:default; }
+    .list-panel .panel-title{ margin:0 0 6px 2px; }
+    .upload-row{ margin-bottom:8px; }
+    .upload-btn{ min-height:36px; padding:7px; }
+    .disc-wrap{ width:100px; height:100px; margin:0 0 8px; }
+    .disc-wrap.video-mode{ width:min(100%, 230px); height:auto; }
+    .now-title{ font-size:15px; max-width:100%; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+    .now-sub{ font-size:11px; }
+    .progress-row{ margin:8px 0; }
+    .ctrl-btn{ width:36px; height:36px; }
+    .ctrl-btn.play{ width:46px; height:46px; }
+    .volume-row{ margin-top:8px; }
+  }
+
+  /* very little height (landscape desktop site): compact player beside the list */
+  :root.short body{ padding:8px; overflow:hidden; }
+  :root.short .app{ padding:10px; gap:8px; max-width:none; border-radius:20px; }
+  :root.short .tagline, :root.short .now-panel .panel-title{ display:none; }
+  :root.short header .search, :root.short .theme-btn{ height:36px; }
+  :root.short .theme-btn{ width:36px; }
+  :root.short .panel{ padding:10px; border-radius:18px; overflow-y:auto; }
+  :root.short .panel-title{ margin:0 0 6px; }
+  :root.short .upload-row{ margin-bottom:6px; }
+  :root.short .upload-btn{ min-height:34px; padding:6px; }
+  :root.short .list-panel .track-list{ min-height:44px; }
+  :root.short .now-panel{
+    display:grid; grid-template-columns:auto minmax(0,1fr); align-content:safe center;
+    column-gap:12px; row-gap:0; text-align:left;
+  }
+  :root.short .disc-wrap{ grid-column:1; grid-row:1 / span 2; width:84px; height:84px; margin:0; }
+  :root.short .disc-wrap.video-mode{ width:150px; height:auto; align-self:center; }
+  :root.short .now-title{ grid-column:2; align-self:end; font-size:14px; max-width:100%; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+  :root.short .now-sub{ grid-column:2; align-self:start; font-size:10.5px; }
+  :root.short .progress-row{ grid-column:1 / -1; margin:10px 0; }
+  :root.short .controls{ grid-column:1 / -1; }
+  :root.short .ctrl-btn{ width:36px; height:36px; }
+  :root.short .ctrl-btn.play{ width:44px; height:44px; }
+  :root.short .volume-row{ grid-column:1 / -1; justify-self:center; margin-top:10px; }
 
   /* touch screens have no hover, so keep the cover and remove buttons visible */
   @media (hover: none){ .track .cover-btn, .track .track-remove{ opacity:1; } }
@@ -1070,6 +1119,24 @@
     listToggle.setAttribute('aria-expanded', 'true');
     listSearch.focus();
   });
+
+  // A phone's "desktop site" mode draws a very wide page that shows up tiny.
+  // Scale it back to the size of the screen. Real computers are left alone.
+  function fitScreen(){
+    const page = document.documentElement;
+    let scale = 1;
+    if (matchMedia('(pointer: coarse) and (min-width: 880px)').matches){
+      const sides = [screen.width, screen.height];
+      const across = innerWidth > innerHeight ? Math.max(...sides) : Math.min(...sides);
+      scale = Math.min(3, Math.max(1, innerWidth / across));
+    }
+    page.style.zoom = scale === 1 ? '' : scale;
+    document.body.style.height = scale === 1 ? '' : `${innerHeight / scale}px`;
+    page.classList.toggle('short',
+      matchMedia('(min-width: 880px) and (orientation: landscape)').matches && innerHeight / scale < 480);
+  }
+  addEventListener('resize', fitScreen);
+  fitScreen();
 
   const themeBtn = document.getElementById('themeBtn');
   const root = document.documentElement;
