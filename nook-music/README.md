@@ -39,6 +39,39 @@ Colours are CSS variables, so dark mode only has to swap their values:
 - **Layout:** one stacked column below 880px wide, two columns (playlist and now playing) from 880px up.
 - **Corners:** 12px, 18px and 28px radii.
 
+## Screenshots
+
+The gallery shows Nook Player running on Android: the now-playing screen in both themes, the playlist, folder browsing, and the SQLite-backed track records.
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="screenshots/Screenshot_20261209-034432.png" alt="Nook Player now-playing screen in dark neumorphic theme" width="320">
+      <br><sub>Now playing — dark theme</sub>
+    </td>
+    <td align="center">
+      <img src="screenshots/Screenshot_20261209-035828.png" alt="Nook Player now-playing screen in light neumorphic theme" width="320">
+      <br><sub>Now playing — light theme</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="screenshots/Screenshot_20261209-034604.png" alt="Nook Player playlist showing locally added music tracks" width="320">
+      <br><sub>Playlist — locally added tracks</sub>
+    </td>
+    <td align="center">
+      <img src="screenshots/Screenshot_20261209-034625.png" alt="Nook Player folder browser showing audio files on phone storage" width="320">
+      <br><sub>Folder browser — phone storage</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="screenshots/Screenshot_20261209-035056.png" alt="SQLite command-line view of Nook Player track records and file paths" width="640">
+      <br><sub>SQLite — track records and stored file paths</sub>
+    </td>
+  </tr>
+</table>
+
 ## Requirements
 
 - Android with [Termux](https://termux.dev) (or another system with Node.js)
