@@ -1,96 +1,115 @@
-# Nook Player
+# Nook Player — technical documentation
 
-A local music and video player that runs on your own device (built for Termux on Android) and is used in the browser at `http://localhost:3000`. Your library survives page refreshes and server restarts.
+Nook Player has two operating modes that share the player interface:
 
-## Tech stack
+1. **Local server mode:** Node.js serves the page and provides the library API. SQLite stores track metadata and playlist order.
+2. **GitHub Pages demo mode:** the browser uses the visitor's file picker and IndexedDB. It does not need or connect to the Node.js server.
 
-| Layer | Technology | What it does |
-|---|---|---|
-| Interface | HTML, CSS, plain JavaScript (`index.html`) | Player screen, playlist, neumorphic light and dark themes. No framework or build step |
-| Server | Node.js (`server.js`) | Serves the page, receives uploads, streams media, provides a JSON API. Built-in modules only, no `npm install` |
-| Database | SQLite, through the `sqlite3` command | Stores track details and playlist order |
-| Playback | `<audio>` and `<video>` elements | Plays the files |
-| Visualizer | Web Audio API and SVG | Bars around the spinning disc (audio only) |
-| Tags | jsmediatags 3.9.7 (from cdnjs) | Reads title, artist, album and embedded cover art |
-| Fonts | Fraunces and Inter (Google Fonts) | Typography |
+## Project files
 
-jsmediatags and the fonts load from the internet. Offline, the player still runs, but newly added songs get no tag information or embedded art.
-
-## How music is stored
-
-The audio is **not** stored inside the database. The files go in a folder, and the database records where each one is.
-
-```
-nook-player-fixed/
-├── index.html        the player
-├── server.js         the server
-├── nook-player.db    track details and playlist (created automatically)
-└── media/            copies of your songs, videos and covers (created automatically)
+```text
+nook-music/
+├── index.html        Active dual-mode player interface
+├── player.html       Separate server-backed player copy
+├── server.js         Local HTTP server and SQLite API
+├── README.md         Project overview and screenshots
+├── doc.md            Architecture and API reference
+├── requirements.md   Installation and runtime requirements
+├── screenshots/      Project screenshots used in the README
+├── nook-player.db    Created locally by the server; do not commit
+└── media/             Created locally for uploaded media; do not commit
 ```
 
-### What happens when you add a song
+The local server's `GET /` route serves **`index.html`**. The active page checks its hostname and path: on the GitHub Pages project URL it enables browser-demo mode; when served by the local Node.js server it uses the server API. `player.html` is a separate server-backed copy and is not the file selected by the current `server.js`.
 
-1. The browser reads the song's tags and looks for cover art: embedded art first, then (with **Add folder**) a matching image.
-2. The file is uploaded to the server, which saves a copy in `media/` as `<time>-<random>-<original name>`. Very long names are shortened.
-3. The cover, if found, is uploaded to `media/` the same way.
-4. The title, artist, album and file paths are saved in the `tracks` table.
-5. The song is added to `playlist_tracks`.
+## Technology
 
-When the page loads, it asks the server for the playlist and rebuilds it from the database. This is why tracks stay after a refresh or a switch between mobile and desktop views.
-
-Your original files are never changed. Because the player keeps its own copy, each song takes up space twice.
-
-### Database tables
-
-| Table | Columns | Purpose |
+| Layer | Technology | Responsibility |
 |---|---|---|
-| `tracks` | `id`, `title`, `artist`, `album`, `file_path`, `cover_path` | One row per uploaded file |
-| `playlists` | `id`, `name` | Currently one: "Nook Playlist" |
-| `playlist_tracks` | `playlist_id`, `track_id`, `position` | Which tracks are in the playlist, in order |
-| `player_state` | `id`, `current_track_id`, `position`, `volume`, `shuffle`, `repeat_mode` | Prepared for resuming playback; the page does not use it yet |
+| Interface | HTML, CSS and vanilla JavaScript | Player UI, playlist, themes and interactions |
+| Local server | Node.js built-in `http`, `fs`, `path` and other core modules | Serves the interface, browses files and exposes JSON routes |
+| Local database | SQLite CLI (`sqlite3`) | Track metadata, playlist order and player-state record |
+| Browser demo storage | IndexedDB and localStorage | Selected media, playlist and theme in the current browser |
+| Playback | HTML `<audio>` and `<video>` elements | Audio and video playback |
+| Visualizer | Web Audio API and SVG | Animated frequency bars for audio |
+| Tags and artwork | jsmediatags 3.9.7 | Reads audio metadata and embedded cover art |
+| Fonts | Fraunces and Inter | Typography |
 
-The light or dark theme choice is saved in the browser (`localStorage`), not in the database.
+There are no npm dependencies. The tag reader and web fonts are loaded from CDNs.
 
-## Server API
+## Local server mode
 
-| Method and path | Purpose |
-|---|---|
-| `GET /` | The player page |
-| `GET /media/<file>` | Stream a file (supports seeking) |
-| `POST /api/upload` | Save a file to `media/`; name sent in the `X-File-Name` header |
-| `GET /api/tracks` | List all tracks |
-| `POST /api/tracks` | Add or update a track |
-| `PUT /api/tracks/<id>` | Edit a track (used when you change a cover) |
-| `GET /api/playlist` | The playlist in order |
-| `POST /api/playlist/tracks` | Add a track to the playlist |
-| `DELETE /api/playlist/tracks/<id>` | Remove a track from the playlist |
-| `PUT /api/playlist` | Save a new order (not used by the page yet) |
-| `GET` / `PUT /api/player-state` | Read or save playback state (not used by the page yet) |
+Run from the directory containing `server.js`:
 
-## Running it
-
-```bash
-pkg install nodejs sqlite
-cd ~/projects/nook-player-fixed
+```sh
 node server.js
 ```
 
-Stop the server with Ctrl+C.
+The server listens on `127.0.0.1:3000` by default and serves `index.html` at `/`. It creates `nook-player.db` and `media/` if they do not exist.
 
-## Backing up
+### Music directory boundary
 
-Stop the server, then copy **both** `nook-player.db` and `media/`. One without the other is not a working library.
+`MUSIC_ROOT` sets the directory that the server is allowed to browse. Its default is `$HOME/storage/shared`. The server resolves requested paths and checks that they remain inside this root before reading files. On Termux, run `termux-setup-storage` before starting the server.
 
-## Current limits
+### How adding tracks works
 
-- Removing a track takes it off the playlist only. Its database row and file in `media/` remain, and adding it again saves another copy.
-- Changing a cover leaves the old image in `media/`.
-- The last song, playback position and volume are not remembered.
-- There is no login, and the server accepts connections from the network. Anyone on the same Wi-Fi who knows your phone's address can play, add or remove tracks, so avoid running it on public Wi-Fi.
+- In local mode, the folder browser calls `GET /api/browse` and `POST /api/library`.
+- The server records original file paths in SQLite; it does not need to copy the original music files into the project.
+- The playlist is reconstructed from SQLite when the page loads.
+- The page can read audio tags and upload extracted cover art. Uploaded media is stored in `media/`.
+- The `/stream/:id` and `/cover/:id` routes serve original files recorded for tracks, with range support for media playback.
 
+### Database tables
 
-## GitHub Pages browser demo
+| Table | Main columns | Purpose |
+|---|---|---|
+| `tracks` | `id`, `title`, `artist`, `album`, `file_path`, `cover_path` | Track metadata and source paths |
+| `playlists` | `id`, `name` | Playlist records; the initial playlist is “Nook Playlist” |
+| `playlist_tracks` | `playlist_id`, `track_id`, `position` | Playlist membership and order |
+| `player_state` | `id`, `current_track_id`, `position`, `volume`, `shuffle`, `repeat_mode` | Playback-state fields available in the database |
 
-The root `index.html` is the browser-only demo. It uses the visitor's file picker and IndexedDB/localStorage; it does not call the Node.js API. The full server-backed page is `player.html`, served by `server.js`, so the Node.js + SQLite3 installation remains separate.
+The current page saves the theme in browser `localStorage`, not in SQLite. The player-state API/table exists, but the current page does not yet use it to resume playback.
 
-See [requirements.md](./requirements.md) for installation requirements and commands.
+## Local server API
+
+| Method and path | Purpose |
+|---|---|
+| `GET /` | Serve `index.html` |
+| `GET /media/:file` | Serve a file from the local `media/` directory |
+| `GET /stream/:id` and `HEAD /stream/:id` | Stream a track's original file; supports byte ranges |
+| `GET /cover/:id` and `HEAD /cover/:id` | Serve a track's original cover file |
+| `GET /api/browse?dir=...` | List folders and supported media files under `MUSIC_ROOT` |
+| `POST /api/library` | Add selected file paths or scan a selected folder into the library |
+| `POST /api/upload` | Upload a file to the local `media/` directory |
+| `GET /api/tracks` | List track records |
+| `GET /api/playlist` | Return the saved playlist in order |
+| `POST /api/playlist/tracks` | Add a track to the playlist |
+| `DELETE /api/playlist/tracks/:id` | Remove a track from the playlist |
+| `PUT /api/playlist` | Replace playlist order |
+| `PUT /api/tracks/:id` | Update track metadata and cover path |
+| `GET /api/player-state` and `PUT /api/player-state` | Read or update the player-state record |
+
+## GitHub Pages demo mode
+
+The project page detects the GitHub Pages hostname and the `/nook-music` path. In this mode, the user selects files or a folder through the browser's file picker. The browser cannot silently scan Android storage.
+
+Selected media and playlist metadata are stored in IndexedDB for that browser profile. The theme preference is stored in localStorage. This data is separate from the local server's SQLite database and is not uploaded to the Node.js server.
+
+Browser storage can be cleared by the user or browser. The demo is therefore useful for trying the interface, but it is not a shared or server-hosted music library.
+
+## Security and data handling
+
+- The local server binds to loopback (`127.0.0.1`) by default.
+- There is no authentication. Do not expose it to an untrusted network by setting `HOST=0.0.0.0`.
+- File browsing is restricted to the resolved `MUSIC_ROOT`.
+- Stop the server before backing up the local database and media directory.
+- Do not commit personal music, `nook-player.db`, or the local `media/` directory.
+
+## Known limitations
+
+- The local player depends on the original music files remaining at their recorded paths.
+- The database stores track and playlist information; it does not contain the original music files.
+- Removing a track from the playlist does not necessarily delete its track record or original file.
+- Uploaded cover files can remain in `media/` after a cover is changed.
+- Playback position and volume are not currently restored automatically.
+- There is no login or multi-user access control.
