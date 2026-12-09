@@ -42,7 +42,7 @@
     color-scheme: dark;
   }
 
-  *{box-sizing:border-box;}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%; margin:0;}
   body{
     background:var(--bg);
@@ -245,6 +245,24 @@
     object-fit:contain;
   }
   .disc-wrap.video-mode .video-frame{ display:block; }
+  .fs-btn{
+    display:none; position:absolute; right:8px; bottom:8px; z-index:2;
+    width:36px; height:36px; padding:0; border-radius:50%;
+    align-items:center; justify-content:center; color:var(--accent-lo);
+    box-shadow: 2px 2px 6px #0008;
+  }
+  .disc-wrap.video-mode .fs-btn{ display:flex; }
+  .fs-btn svg{ width:17px; height:17px; }
+  .fs-btn .exit-icon, .fs-btn[aria-pressed="true"] .enter-icon{ display:none; }
+  .fs-btn[aria-pressed="true"] .exit-icon{ display:block; }
+  /* smaller button on the small landscape card */
+  :root.short .disc-wrap:not(:fullscreen) .fs-btn{ width:28px; height:28px; right:5px; bottom:5px; }
+  :root.short .disc-wrap:not(:fullscreen) .fs-btn svg{ width:14px; height:14px; }
+  .disc-wrap:fullscreen{
+    width:100% !important; height:100% !important; margin:0 !important; aspect-ratio:auto !important; background:#000;
+  }
+  .disc-wrap:fullscreen .video-frame{ border-radius:0; box-shadow:none; }
+  .disc-wrap:fullscreen .fs-btn{ right:20px; bottom:20px; }
 
   .now-title{ font-family:'Fraunces', serif; font-weight:600; font-size: clamp(15px,2.4vh,21px); max-width: 300px; line-height:1.25; flex:0 0 auto; }
   .now-sub{ font-size: clamp(10px,1.6vh,12.5px); color:var(--ink-soft); margin-top:3px; flex:0 0 auto; }
@@ -412,6 +430,10 @@
       <svg id="bars" viewBox="0 0 210 210"></svg>
       <div class="disc" id="disc"></div>
       <video class="video-frame" id="videoEl" playsinline></video>
+      <button class="fs-btn neu-btn" id="fullscreenBtn" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen">
+        <svg class="enter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        <svg class="exit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+      </button>
     </div>
     <div class="now-title" id="nowTitle">Nothing queued</div>
     <div class="now-sub" id="nowSub">Add a track to begin</div>
@@ -885,6 +907,7 @@
     activeEl = isVideo ? videoEl : audio;
     activeEl.src = t.url;
     discWrap.classList.toggle('video-mode', isVideo);
+    if (!isVideo && document.fullscreenElement === discWrap) document.exitFullscreen();
 
     if (!isVideo){
       // video plays through its own native audio output; only audio tracks
@@ -1137,6 +1160,30 @@
   }
   addEventListener('resize', fitScreen);
   fitScreen();
+
+  // Full screen for the video; the button stays on top so you can come back.
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const isFull = () => document.fullscreenElement === discWrap;
+  fullscreenBtn.addEventListener('click', async () => {
+    try {
+      if (isFull()) await document.exitFullscreen();
+      else if (discWrap.requestFullscreen){
+        await discWrap.requestFullscreen();
+        // turn wide videos sideways where the phone allows it
+        if (videoEl.videoWidth > videoEl.videoHeight && screen.orientation && screen.orientation.lock)
+          screen.orientation.lock('landscape').catch(() => {});
+      } else if (videoEl.webkitEnterFullscreen) videoEl.webkitEnterFullscreen(); // iPhone
+    } catch (err) {
+      console.warn('Full screen unavailable:', err);
+    }
+  });
+  // also covers leaving with the phone's Back button or the Esc key
+  document.addEventListener('fullscreenchange', () => {
+    fullscreenBtn.setAttribute('aria-pressed', String(isFull()));
+    fullscreenBtn.title = isFull() ? 'Exit full screen' : 'Full screen';
+    fullscreenBtn.setAttribute('aria-label', fullscreenBtn.title);
+  });
+  videoEl.addEventListener('click', () => { if (isFull()) playBtn.click(); });
 
   const themeBtn = document.getElementById('themeBtn');
   const root = document.documentElement;
