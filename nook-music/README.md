@@ -1,47 +1,17 @@
 # Nook Player
 
-A lightweight local music and video player that runs on your own phone and opens in the browser. It plays songs straight from phone storage and remembers your playlist after refreshes and restarts. It has a spinning disc with cover art, an audio visualizer, artist grouping, and light and dark modes.
+A lightweight music and video player with two ways to run:
 
-Built with HTML, CSS, JavaScript, Node.js and SQLite. See [`doc.md`](doc.md) for how it works.
+- **Local player:** runs on your Android phone (or another Node.js system). The Node.js server browses your music folder and stores the library and playlist in SQLite.
+- **GitHub Pages demo:** runs entirely in the browser. Select audio or video files from the device and keep the demo playlist in that browser's IndexedDB.
 
-## Design: CSS and neumorphism
+The interface includes a spinning record with cover art, an audio visualizer, artist grouping, search, and light and dark themes.
 
-The interface uses **neumorphism** (soft UI): elements share the background colour and get their shape from two shadows, a dark one on one side and a light one on the other, so they look pressed out of or into the surface.
-
-| Style | Class | Used for |
-|---|---|---|
-| Raised | `.neu-out` | The main app frame |
-| Sunken | `.neu-in` | Panels and the progress bar |
-| Button | `.neu-btn` | Raised, then sinks when pressed |
-
-```css
-.neu-out{
-  background: var(--bg);
-  box-shadow: 8px 8px 16px var(--bg-lo), -8px -8px 16px var(--bg-hi);
-}
-.neu-in{
-  background: var(--bg);
-  box-shadow: inset 5px 5px 10px var(--bg-lo), inset -5px -5px 10px var(--bg-hi);
-}
-```
-
-Colours are CSS variables, so dark mode only has to swap their values:
-
-| Variable | Light | Dark | Role |
-|---|---|---|---|
-| `--bg` | `#e8e6e1` | `#2b2a28` | Surface |
-| `--bg-hi` | `#ffffff` | `#373633` | Light shadow |
-| `--bg-lo` | `#c9c6bd` | `#1c1b1a` | Dark shadow |
-| `--ink` | `#3d3934` | `#ebe7df` | Text |
-| `--accent` | `#d97a52` | `#d97a52` | Terracotta highlight |
-
-- **Fonts:** Fraunces for the brand and song title, Inter for everything else.
-- **Layout:** one stacked column below 880px wide, two columns (playlist and now playing) from 880px up.
-- **Corners:** 12px, 18px and 28px radii.
+Built with HTML, CSS, vanilla JavaScript, Node.js and SQLite. No npm packages or build step are required. See [doc.md](doc.md) for the architecture and API.
 
 ## Screenshots
 
-The gallery shows Nook Player running on Android: the now-playing screen in both themes, the playlist, folder browsing, and the SQLite-backed track records.
+The gallery shows Nook Player on Android: the now-playing screen in both themes, the playlist, folder browser, and SQLite track records.
 
 <table>
   <tr>
@@ -72,64 +42,104 @@ The gallery shows Nook Player running on Android: the now-playing screen in both
   </tr>
 </table>
 
+## How the two modes work
+
+| Mode | Entry point | Storage |
+|---|---|---|
+| Local player | `node server.js` → `http://127.0.0.1:3000` | SQLite database and files/paths managed by the local server |
+| GitHub Pages demo | [Open the demo](https://wilsongitonga600-dev.github.io/NOOK-BRAND/nook-music/) | IndexedDB for the selected media and playlist; localStorage for the theme |
+
+The active `index.html` detects the GitHub Pages URL and switches to browser-demo mode there. When served locally by `server.js`, it uses the Node.js API and SQLite instead. GitHub Pages cannot run the Node.js backend.
+
+## Design
+
+The interface uses **neumorphism** (soft UI): elements share the background colour and get their shape from paired light and dark shadows.
+
+| Style | Class | Used for |
+|---|---|---|
+| Raised | `.neu-out` | Main app frame |
+| Sunken | `.neu-in` | Panels and progress bar |
+| Button | `.neu-btn` | Interactive raised buttons |
+
+Colours are CSS variables, allowing the light and dark themes to share the same components. Fraunces is used for the brand and song title; Inter is used for the rest of the interface.
+
 ## Requirements
 
-- Android with [Termux](https://termux.dev) (or another system with Node.js)
-- Node.js 18 or newer
-- SQLite command line tool (`sqlite3`) 3.33 or newer
-- A modern browser such as Brave or Chrome
-- Internet for the web fonts and the tag reader (playback works offline)
+For the local player:
 
-No `npm install` is needed.
+- Android with [Termux](https://termux.dev), or another system that can run Node.js
+- Node.js 20 or newer recommended
+- SQLite command-line program (`sqlite3`)
+- Shared-storage permission on Android if browsing files in shared storage
+- A modern browser
 
-## Installation (Termux)
+No `npm install` is required. Google Fonts and jsmediatags are loaded from CDNs; tag reading and remote fonts need an internet connection.
 
-1. Install the tools:
+## Installation — Termux
 
-   ```bash
+1. Install the required tools:
+
+   ```sh
    pkg update
-   pkg install nodejs sqlite unzip
+   pkg install git nodejs sqlite
    ```
 
-2. Allow access to phone storage, and accept the Android prompt:
+2. Allow Termux to access shared phone storage:
 
-   ```bash
+   ```sh
    termux-setup-storage
    ```
 
-3. Unpack the player from your Download folder:
+   Approve the Android permission prompt.
 
-   ```bash
-   unzip ~/storage/shared/Download/nook-update.zip -d ~/projects
+3. Clone the repository (skip this if you already have it):
+
+   ```sh
+   cd ~
+   git clone https://github.com/wilsongitonga600-dev/NOOK-BRAND.git
    ```
 
-4. Start the server:
+4. Start the local player:
 
-   ```bash
-   cd ~/projects/nook-player-fixed
+   ```sh
+   cd ~/NOOK-BRAND/nook-music
    node server.js
    ```
 
-5. Open <http://localhost:3000> and tap **+ Add files** or **+ Add folder**.
+5. Open **http://127.0.0.1:3000** in the phone's browser. Use **Add files** or **Add folder** to choose music.
 
-Stop the server with Ctrl+C.
+Stop the server with `Ctrl+C`.
 
-### Options
+### Choose a music folder
 
-| Setting | Default | Example |
-|---|---|---|
-| `MUSIC_ROOT`: folder the player may read | `~/storage/shared` | `MUSIC_ROOT=~/storage/shared/Download node server.js` |
-| `HOST`: who can connect | `127.0.0.1` (this device only) | `HOST=0.0.0.0 node server.js` |
+By default, the server can browse under:
 
-There is no login, so only use `HOST=0.0.0.0` on a network you trust.
+```text
+$HOME/storage/shared
+```
 
-On a computer, set `MUSIC_ROOT` to your music folder, since `~/storage/shared` exists only in Termux.
+To use only the Music folder:
+
+```sh
+MUSIC_ROOT="$HOME/storage/shared/Music" node server.js
+```
+
+The server binds to `127.0.0.1` by default. It has no login. Do not set `HOST=0.0.0.0` on an untrusted network.
+
+## Local data and backups
+
+The local server creates `nook-player.db` and a `media/` directory beside `server.js`. The database stores track metadata, file paths and playlist order. Music selected from the phone is referenced by path; uploaded cover images can be stored in `media/`.
+
+To back up the local library, stop the server and copy **both** `nook-player.db` and `media/`. Keep personal databases and media out of Git commits; the project ignore rules exclude these local data files.
+
+The GitHub Pages demo is separate: its playlist is stored in the current browser profile and is not shared with the local SQLite database.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `Music folder not found` | Run `termux-setup-storage` |
-| `Database initialization failed` | Run `pkg install sqlite` |
-| `Port 3000 is already in use` | Stop the other server with Ctrl+C |
-| A song will not play | Check it was not moved or deleted, then add it again |
+| `Music folder not found` | Run `termux-setup-storage` and check that the selected `MUSIC_ROOT` exists |
+| `Database initialization failed` | Install the SQLite CLI with `pkg install sqlite` |
+| `Port 3000 is already in use` | Stop the other Nook server with `Ctrl+C` |
+| Saved tracks do not appear | Check that the original files still exist and that the server can access their folder |
+| GitHub Pages demo cannot save its playlist | Use a current browser and allow site storage/IndexedDB |
