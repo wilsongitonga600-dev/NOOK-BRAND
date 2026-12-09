@@ -1,1 +1,4 @@
 nook-player.db
+
+*.db
+media/
