@@ -14,6 +14,7 @@ try {
 }
 
 const app = express();
+const authEnabled = Boolean(process.env.DATABASE_URL);
 const PORT = process.env.PORT || 3000;
 
 app.set('trust proxy', 1);
@@ -56,10 +57,13 @@ if (process.env.DATABASE_URL) {
   });
 }
 
-app.use('/api/tasks', require('./routes/tasks'));
-app.use('/api/categories', require('./routes/categories'));
-app.use('/api/stats', require('./routes/stats'));
-app.use('/api/settings', require('./routes/settings'));
+// The legacy SQLite endpoints are protected whenever PostgreSQL auth is
+// enabled. They remain available without auth only for local development.
+const legacyApiGuards = authEnabled ? [require('./middleware/require-admin')] : [];
+app.use('/api/tasks', ...legacyApiGuards, require('./routes/tasks'));
+app.use('/api/categories', ...legacyApiGuards, require('./routes/categories'));
+app.use('/api/stats', ...legacyApiGuards, require('./routes/stats'));
+app.use('/api/settings', ...legacyApiGuards, require('./routes/settings'));
 
 app.get('/api/health', (req, res) => {
   try {
@@ -67,7 +71,7 @@ app.get('/api/health', (req, res) => {
     res.json({
       ok: true,
       db: 'sqlite-legacy',
-      postgresAuth: Boolean(process.env.DATABASE_URL),
+      postgresAuth: authEnabled,
     });
   } catch (err) {
     res.status(500).json({ ok: false, db: 'unreachable' });
