@@ -347,7 +347,7 @@ function setGauge(name, fraction) {
   document.getElementById(name + "Arc").style.strokeDashoffset =
     ARC_LENGTH * (1 - v);
   document.getElementById(name + "Needle").style.transform =
-    `rotate(${-135 + v * 270}deg)`;
+    `rotate(${-90 + v * 180}deg)`;
 }
 
 function showStatus(message) {
