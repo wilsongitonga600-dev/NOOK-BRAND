@@ -35,15 +35,15 @@ body {
 header, main, footer { max-width: 1050px; margin-inline: auto; }
 header { padding: 12px 0 22px; border-bottom: 1px solid var(--line); }
 .brand-logo { display:block; width:min(100%, 390px); height:auto; overflow:visible; }
-.brand-logo .needle-group { transform-box:view-box; transform-origin:330px 65px; }
+.brand-logo .needle-group { transform-box:view-box; transform-origin:330px 65px; transform:rotate(-90deg); }
 .brand-logo.revving .needle-group { animation:nook-engine-rev 1.05s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes nook-engine-rev {
-  0% { transform:rotate(0deg); }
-  24% { transform:rotate(45deg); }
-  44% { transform:rotate(12deg); }
-  66% { transform:rotate(36deg); }
-  82% { transform:rotate(24deg); }
-  100% { transform:rotate(0deg); }
+  0% { transform:rotate(-90deg); }
+  24% { transform:rotate(-45deg); }
+  44% { transform:rotate(-78deg); }
+  66% { transform:rotate(-54deg); }
+  82% { transform:rotate(-66deg); }
+  100% { transform:rotate(-90deg); }
 }
 @media (max-width:480px) { .brand-logo { width:min(100%, 300px); } }
 @media (prefers-reduced-motion:reduce) { .brand-logo.revving .needle-group { animation-duration:.01ms; } }
@@ -86,7 +86,7 @@ main { margin-top: 38px; }
 }
 .needle-group {
   transform-origin: 100px 100px;
-  transform: rotate(-135deg);
+  transform: rotate(-90deg);
   transition: transform .2s ease;
 }
 .metric-name { font-size: 13px; font-weight: bold; letter-spacing: 2px; }
@@ -570,6 +570,10 @@ async function startTest() {
 
 setValue("connection", connectionInfo());
 
+// Start every gauge at its zero endpoint (left side of the 180-degree sweep).
+setGauge("ping", 0);
+setGauge("download", 0);
+setGauge("upload", 0);
 
 function historyNumber(value, digits = 1) {
   const number = Number(value);
