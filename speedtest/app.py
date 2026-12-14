@@ -4,8 +4,7 @@ from pathlib import Path
 
 app = Flask(__name__)
 
-DB_PATH = Path(__file__).with_name("speedtest.db")
-
+DB_PATH = Path.home() / "NOOK-BRAND" / "speedtest" / "speedtest.db"
 
 def get_db():
     connection = sqlite3.connect(DB_PATH)
