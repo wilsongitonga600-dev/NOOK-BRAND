@@ -2,7 +2,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { execFile } = require("child_process");
+const { execFile, spawn } = require("child_process");
 
 const PORT = 3000;
 // Only this phone can connect. Set HOST=0.0.0.0 to allow other devices (there is no login).
@@ -91,6 +91,50 @@ INSERT OR IGNORE INTO player_state(id) VALUES(1);
     }
     console.log("✓ SQLite database ready");
   });
+}
+
+// Inside the music folder, so downloads can be added to the player.
+const DOWNLOAD_DIR = process.env.DOWNLOAD_DIR || path.join(MUSIC_ROOT, "mp4");
+
+function download(req, res) {
+  // JSON only: other websites cannot send this without permission.
+  if (!/^application\/json/.test(req.headers["content-type"] || ""))
+    return json(res, 415, {error:"JSON required"});
+
+  body(req, (err, data) => {
+    const { url, quality, format } = data || {};
+    if (err || !/^https?:\/\//i.test(url || "")) return json(res, 400, {error:"Enter a valid link"});
+    if (!["360","480","720","1080","best"].includes(quality)) return json(res, 400, {error:"Pick a quality"});
+    const h = quality === "best" ? "" : `[height<=${quality}]`;
+    try { fs.mkdirSync(DOWNLOAD_DIR, { recursive: true }); }
+    catch (e) { return json(res, 500, {error:e.message}); }
+
+    res.writeHead(200, {"Content-Type":"text/plain; charset=utf-8"});
+    const child = spawn("yt-dlp", [
+      "--no-playlist",
+      "-f", `bv*${h}+ba/b${h}/b`,
+      "-S", format === "compat" ? "res,fps,vcodec:h264,acodec:m4a" : "res,fps,vcodec:av01",
+      "--merge-output-format", "mp4",
+      "-P", DOWNLOAD_DIR,
+      "-o", "%(title).150B.%(ext)s",
+      "--restrict-filenames", "--newline", "--", url
+    ]);
+    child.stdout.on("data", d => res.write(d));
+    child.stderr.on("data", d => res.write(d));
+    child.on("error", e => res.end(`\nERROR: ${e.message}`));
+    child.on("close", code => res.end(code === 0 ? "\nDOWNLOAD COMPLETE!" : `\nDOWNLOAD FAILED (exit code ${code})`));
+  });
+}
+
+function listDownloads(res) {
+  try {
+    const files = !fs.existsSync(DOWNLOAD_DIR) ? [] : fs.readdirSync(DOWNLOAD_DIR)
+      .filter(n => MEDIA_EXT.test(n) && !/\.(f[\w-]+|temp)\.\w+$/i.test(n))
+      .map(n => ({ name: n, stat: fs.statSync(path.join(DOWNLOAD_DIR, n)) }))
+      .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs)
+      .map(f => ({ name: f.name, size: f.stat.size }));
+    json(res, 200, files);
+  } catch (e) { json(res, 500, {error:e.message}); }
 }
 
 function json(res, status, data) {
@@ -328,6 +372,9 @@ const server = http.createServer((req, res) => {
       res.end(data);
     });
   }
+
+  if (req.method === "POST" && url.pathname === "/api/download") return download(req, res);
+  if (req.method === "GET" && url.pathname === "/api/downloads") return listDownloads(res);
 
   const reading = req.method === "GET" || req.method === "HEAD";
   if (reading && req.url.startsWith("/media/"))
