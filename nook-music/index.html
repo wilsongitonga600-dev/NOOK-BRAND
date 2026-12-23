@@ -537,8 +537,13 @@
 (() => {
   const el = id => document.getElementById(id);
   const page = el('dlPage'), tab = el('dlTab'), form = el('dlForm'), log = el('dlLog'), list = el('dlFiles'), go = el('dlGo');
-  // The GitHub Pages demo has no server to download with.
-  if (location.hostname.endsWith('github.io')) tab.hidden = true;
+  // GitHub Pages has no server to download with.
+  if (location.hostname.endsWith('github.io')) {
+    go.disabled = true;
+    el('dlUrl').disabled = true;
+    form.querySelectorAll('fieldset').forEach(f => f.disabled = true);
+    log.textContent = 'Downloading works only in the local app. Run Nook on your phone with: node server.js';
+  }
 
   function row(text) {
     const li = document.createElement('li');
@@ -547,6 +552,7 @@
     list.append(li);
   }
   async function load() {
+    if (location.hostname.endsWith('github.io')) return;
     try {
       const res = await fetch('/api/downloads');
       if (!res.ok) throw new Error();
